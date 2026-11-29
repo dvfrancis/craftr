@@ -1,34 +1,48 @@
-{% extends 'base.html' %}
+{% load static %}<!DOCTYPE html>
+{# Standalone on purpose: this page must render when the database or the session is down, so it does not extend base.html (which reads request.user and messages). #}
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Server Error | Craftr 2025</title>
+    <meta name="description"
+        content="Oops! Something went wrong on our end. Please try again later or contact support for assistance.">
+    <meta name="keywords" content="500 Error, Server Issue, Page Not Loading, Website Error, Craftr Technical Support">
 
-{% load static %}
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'craftr/favicon.ico' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'craftr/base.css' %}">
+    <link rel="stylesheet" href="{% static 'craftr/css/errors.css' %}">
+</head>
 
-{% block head %}
+<body>
+    <header class="site-header">
+        <a class="wordmark" href="{% url 'home' %}" aria-label="Craftr Home Page">Craftr</a>
+    </header>
 
-<title>Server Error | Craftr 2025</title>
+    <main id="main">
+        <section class="error-page" aria-labelledby="error-title">
+            <div class="error-sticker" aria-hidden="true">
+                <span class="error-sticker__ghost"></span>
+                <span class="error-sticker__cut vinyl-pink">
+                    <span class="error-sticker__print">500</span>
+                </span>
+            </div>
 
-<!-- Page-specific Meta Tags -->
-<meta name="description"
-    content="Oops! Something went wrong on our end. Please try again later or contact support for assistance.">
-
-<meta name="keywords" content="500 Error, Server Issue, Page Not Loading, Website Error, Craftr Technical Support">
-
-{% endblock %}
-
-{% block content %}
-
-<!-- Page explanation -->
-<main class="server-image">
-    <div class="form-container">
-        <h1 class="error-title">Something Went Wrong On Our End</h1>
-        <p class="error-message">We're experiencing technical difficulties, but don't worry — we're working on
-            fixing
-            it!<br><br>
-            In the meantime, try refreshing the page or visiting Craftr's homepage for more crafting inspiration.</p>
-        <div class="button-container">
-            <a href="{% url 'home' %}" class="base-button purple-btn" aria-label="Return to the home page">Home</a>
-            <a href="javascript:history.back()" class="base-button orange-btn">Go Back</a>
-        </div>
-    </div>
-</main>
-
-{% endblock %}
+            <div class="error-copy sticker-panel vinyl-cobalt">
+                <div class="sticker-panel__body">
+                    <h1 id="error-title" class="error-title">Something Went Wrong On Our End</h1>
+                    <p class="error-message">We're experiencing technical difficulties, but don't worry - we're working on fixing it!</p>
+                    <p class="error-message">In the meantime, try refreshing the page or visiting Craftr's homepage for more crafting inspiration.</p>
+                    <div class="actions">
+                        <a href="{% url 'home' %}" class="btn btn--primary" aria-label="Return to the home page">Home</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

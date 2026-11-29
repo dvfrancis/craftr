@@ -11,7 +11,11 @@ Attributes:
 """
 
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.urls import path, include
+from django.views.generic import TemplateView
+
+from craftr.sitemaps import sitemaps
 
 handler404 = 'craftr.views.custom_404'
 handler500 = 'craftr.views.custom_500'
@@ -26,6 +30,19 @@ urlpatterns = [
     path('login/', include('login.urls')),
     path('register/', include('register.urls')),
     path('admin/', admin.site.urls),
+    path(
+        'sitemap.xml',
+        sitemap,
+        {'sitemaps': sitemaps},
+        name='django.contrib.sitemaps.views.sitemap',
+    ),
+    path(
+        'robots.txt',
+        TemplateView.as_view(
+            template_name='robots.txt',
+            content_type='text/plain',
+        ),
+    ),
 ]
 
 # The local media route that used to be appended here is gone with issue #112.

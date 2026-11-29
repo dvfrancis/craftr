@@ -2,6 +2,10 @@
 
 {% load static %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'craftr/css/diary.css' %}">
+{% endblock %}
+
 {% block head %}
 
 <title>Craftr Diary | Craftr 2025</title>
@@ -17,54 +21,49 @@
 
 {% block content %}
 
-<!-- Page explanation -->
-<main class="container-fluid diary-background mb-1">
-    <section class="row mt-5 mb-4 hero">
-        <div class="col-12">
-            <h1 class="mb-3">Schedule of Classes</h1>
-            <div class="mb-4">
-                <div class="row justify-content-center">
-                    <div class="col-lg-10">
-                        <h2>Your personalised diary awaits...</h2>
-                        <p>Stay on top of all the exciting Craftr workshops, live sessions, and community events
-                            happening throughout the festival.<br><br>Never miss a class - check the schedule below.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    <!-- Classes sorted by day -->
-    <section class="container-fluid">
-        <div class="diary-container">
-            {% for day in days %}
-            <div class="diary-day">
-                <h2 class="mb-2">{{ day.day_date|date:"d F Y" }}</h2>
-                <h3 class="mb-2">{{ day.day_title }}</h3>
-                <p class="mb-3">{{ day.day_description }}</p>
-                <div class="row row-cols-1 row-cols-sm-1 row-cols-md-1 row-cols-lg-2 row-cols-xl-3 g-4">
-                    {% for class in day.event_day.all|dictsort:"start_time" %}
-                    <div class="col">
-                        <div class="diary-class">
-                            {# Unguarded before #112, which was a latent 500:
-                               .url raises ValueError on an empty image. Every
-                               class happened to have one, so it never fired. #}
-                            <img src="{% if class.class_image %}{{ class.class_image.url }}{% else %}{{ class_placeholder }}{% endif %}" alt="{{ class.class_title }}" class="photo-image">
-                            <div class="class-details">
-                                <p class="site-heading">{{ class.class_title }}</p>
-                                <p><strong>Start Time:</strong> {{ class.start_time|time:"g:i a" }}</p>
-                                <p><strong>End Time:</strong> {{ class.end_time|time:"g:i a" }}</p>
-                                <a href="{% url 'details' class.id %}" class="base-button purple-btn mt-3"
-                                aria-label="View details for {{ class.class_title }}">Details</a>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-    </section>
-</main>
+<div class="container diary">
+    <!-- Page explanation -->
+    <header class="diary__intro">
+        <h1 class="page-title">Schedule of Classes</h1>
+        <h2 class="page-intro">Your personalised diary awaits...</h2>
+        <p class="diary__lead">Stay on top of all the exciting Craftr workshops, live sessions, and community events happening throughout the festival.</p>
+        <p class="diary__lead">Never miss a class - check the schedule below.</p>
+    </header>
 
+    <!-- Classes sorted by day -->
+    {% for day in days %}
+    <section class="day {% cycle 'vinyl-cobalt' 'vinyl-tangerine' 'vinyl-leaf' as dayvinyl %}" aria-labelledby="day-{{ day.id }}">
+        <div class="day__head">
+            <h2 id="day-{{ day.id }}" class="day__title">
+                <span class="day__date">{{ day.day_date|date:"d F Y" }}</span>
+                <span class="day__name">{{ day.day_title }}</span>
+            </h2>
+            <p class="day__description">{{ day.day_description }}</p>
+        </div>
+        <ul class="grid-sheet day__classes">
+            {% for class in day.event_day.all|dictsort:"start_time" %}
+            <li class="sticker {% cycle 'tilt-1' 'tilt-2' 'tilt-3' 'tilt-4' 'tilt-5' 'tilt-6' as tilt silent %}{{ tilt }}">
+                <a href="{% url 'details' class.id %}" class="die die--rect class-card {{ dayvinyl }}" aria-label="View details for {{ class.class_title }}">
+                    {% comment %} Unguarded before #112, which was a latent 500:
+                       .url raises ValueError on an empty image. Every
+                       class happened to have one, so it never fired. {% endcomment %}
+                    <img src="{% if class.class_image %}{{ class.class_image.url }}{% else %}{{ class_placeholder }}{% endif %}" alt="{{ class.class_title }}" width="360" height="240" loading="lazy">
+                    <div class="class-card__body">
+                        <h3 class="class-card__title">{{ class.class_title }}</h3>
+                        <ul class="class-card__badges">
+                            <li><span class="badge badge--time"><strong>Start Time:</strong> {{ class.start_time|time:"g:i a" }}</span></li>
+                            <li><span class="badge badge--time"><strong>End Time:</strong> {{ class.end_time|time:"g:i a" }}</span></li>
+                            <li><span class="badge badge--level badge--{{ class.difficulty|lower }}">{{ class.difficulty }}</span></li>
+                        </ul>
+                        <p class="class-card__instructor">{{ class.instructor }}</p>
+                        <span class="class-card__more">Details</span>
+                    </div>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endfor %}
+</div>
 
 {% endblock %}

@@ -2,11 +2,16 @@
 
 {% load static %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'craftr/css/errors.css' %}">
+{% endblock %}
+
 {% block head %}
 
 <title>Page Not Found | Craftr 2025</title>
 
 <!-- Page-specific Meta Tags -->
+<meta name="robots" content="noindex">
 <meta name="description"
     content="The page you're looking for does not exist. Explore digital crafting classes, events, and more at Craftr.">
 
@@ -16,18 +21,25 @@
 
 {% block content %}
 
-<!-- Page explanation -->
-<main class="error-image">
-    <div class="form-container">
-        <h1 class="error-title">That Page Seems To be Missing</h1>
-        <p class="error-message">It looks like the page you're searching for doesn't exist or has moved.<br><br> No
-            worries - you can
-            head back to the Craftr homepage and explore our latest crafting classes instead.</p>
-        <div class="button-container">
-            <a href="{% url 'home' %}" class="base-button purple-btn" aria-label="Return to the home page">Home</a>
-            <a href="javascript:history.back()" class="base-button orange-btn">Go Back</a>
+<section class="error-page" aria-labelledby="error-title">
+    <div class="error-sticker" aria-hidden="true">
+        <span class="error-sticker__ghost"></span>
+        <span class="error-sticker__cut vinyl-tangerine">
+            <span class="error-sticker__print">404</span>
+        </span>
+    </div>
+
+    <div class="error-copy sticker-panel vinyl-cobalt">
+        <div class="sticker-panel__body">
+            <h1 id="error-title" class="error-title">That Page Seems To be Missing</h1>
+            <p class="error-message">It looks like the page you're searching for doesn't exist or has moved.</p>
+            <p class="error-message">No worries - you can head back to the Craftr homepage and explore our latest crafting classes instead.</p>
+            <div class="actions">
+                <a href="{% url 'home' %}" class="btn btn--primary" aria-label="Return to the home page">Home</a>
+                <a href="{% url 'diary' %}" class="btn btn--secondary">Classes</a>
+            </div>
         </div>
     </div>
-</main>
+</section>
 
 {% endblock %}

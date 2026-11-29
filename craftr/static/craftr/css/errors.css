@@ -1,0 +1,101 @@
+/* 404 and 500 pages: a big die-cut number peeling off the sheet.
+   Shared tokens and components come from base.css. */
+
+.error-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: var(--space-6) var(--gutter) var(--space-8);
+    display: grid;
+    gap: var(--space-7);
+    align-items: center;
+    overflow-x: clip;
+}
+
+.error-sticker {
+    --p: 64px;
+    position: relative;
+    justify-self: center;
+    width: min(100%, 420px);
+    transform: rotate(-4deg);
+}
+
+/* The empty outline left on the backing paper where the sticker was */
+.error-sticker__ghost {
+    position: absolute;
+    inset: 0;
+    transform: translate(18px, 14px);
+    border: 4px dashed var(--backing-edge);
+    border-radius: 72px 72px 72px 18px;
+}
+
+.error-sticker__cut {
+    position: relative;
+    display: block;
+    padding: var(--weed);
+    background: var(--white);
+    border-radius: 72px 72px 72px 18px;
+    filter: var(--shadow-lift);
+    clip-path: polygon(0 0, calc(100% - var(--p)) 0, 100% var(--p), 100% 100%, 0 100%);
+}
+
+.error-sticker__print {
+    display: block;
+    padding: 0.05em 0.1em 0.15em;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(6rem, 30vw, 11rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--on-vinyl, var(--ink));
+    background-color: var(--vinyl, var(--tangerine));
+    background-image: linear-gradient(120deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 38%, rgba(255, 255, 255, 0) 39%);
+    border-radius: 64px 64px 64px 10px;
+}
+
+/* The lifted corner: backing paper underneath and the folded flap */
+.error-sticker::before,
+.error-sticker::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--p);
+    height: var(--p);
+    pointer-events: none;
+    z-index: 1;
+}
+.error-sticker::before { background: var(--backing); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.error-sticker::after {
+    background: linear-gradient(45deg, #ffffff 0%, #e9eef8 100%);
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+    filter: drop-shadow(-2px 3px 3px rgba(16, 27, 61, 0.2));
+}
+
+.error-title {
+    font-weight: 900;
+    font-size: var(--text-2xl);
+    letter-spacing: -0.015em;
+    margin-bottom: var(--space-4);
+}
+
+.error-copy { max-width: 560px; justify-self: center; }
+.error-copy .sticker-panel__body { padding: var(--space-6) var(--space-5); }
+.error-message { max-width: 52ch; }
+.error-copy .actions { margin-top: var(--space-5); }
+
+@media (min-width: 900px) {
+    .error-page {
+        grid-template-columns: 1fr 1fr;
+        padding-top: var(--space-8);
+    }
+    .error-copy { justify-self: start; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .error-sticker { animation: error-settle 0.8s var(--ease) both; }
+    @keyframes error-settle {
+        from { transform: rotate(-12deg) translateY(-24px); opacity: 0; }
+        to { transform: rotate(-4deg) translateY(0); opacity: 1; }
+    }
+}

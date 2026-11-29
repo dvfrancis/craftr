@@ -57,3 +57,22 @@ class FoundationTests(TestCase):
         self.assertIn("Accept analytics", content)
         self.assertIn('data-consent="denied"', content)
         self.assertIn("Cookie settings", content)
+
+
+class PrivacyPolicyTests(TestCase):
+    """Cover the content of the privacy policy page."""
+
+    def test_mentions_analytics_and_every_cookie(self):
+        """The policy names Google Analytics and each cookie we set."""
+        content = self.client.get(reverse("privacy")).content.decode()
+        self.assertIn("Google Analytics", content)
+        for name in ("craftr_consent", "_ga", "_ga_&lt;container-id&gt;",
+                     "sessionid", "csrftoken"):
+            self.assertIn(name, content)
+
+    def test_states_date_rights_and_regulator(self):
+        """The page carries its date, the ICO and the cookie reopener."""
+        content = self.client.get(reverse("privacy")).content.decode()
+        self.assertIn("29 November 2026", content)
+        self.assertIn("ico.org.uk", content)
+        self.assertIn("data-consent-open", content)

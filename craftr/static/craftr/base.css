@@ -519,17 +519,16 @@ a.die { color: var(--on-vinyl); }
 
 /* Static panel: a die-cut white card for forms and content */
 .sticker-panel {
-    --vinyl: var(--cobalt);
-    --on-vinyl: var(--white);
+    /* No --vinyl here, so a .vinyl-* class on the panel always wins. */
     background: var(--white);
     padding: var(--weed);
     border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
     filter: var(--shadow);
 }
 .sticker-panel__head {
-    background-color: var(--vinyl);
+    background-color: var(--vinyl, var(--cobalt));
     background-image: linear-gradient(120deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 40%);
-    color: var(--on-vinyl);
+    color: var(--on-vinyl, var(--white));
     padding: var(--space-4) var(--space-5);
     border-radius: calc(var(--radius-lg) - var(--weed)) calc(var(--radius-lg) - var(--weed)) 0 0;
 }
@@ -635,7 +634,8 @@ a.die { color: var(--on-vinyl); }
 .toast-region {
     position: fixed;
     z-index: 80;
-    top: 12px;
+    /* Sit below the header so a toast never covers the navigation. */
+    top: 88px;
     left: var(--gutter);
     right: var(--gutter);
     display: grid;
@@ -749,7 +749,7 @@ a.die { color: var(--on-vinyl); }
         padding-left: max(var(--gutter), calc((100% - 1280px) / 2 + var(--gutter)));
         padding-right: max(var(--gutter), calc((100% - 1280px) / 2 + var(--gutter)));
     }
-    .toast-region { left: auto; right: var(--gutter); top: 20px; width: 420px; }
+    .toast-region { left: auto; right: var(--gutter); top: 108px; width: 420px; }
     .consent { left: var(--gutter); }
 }
 

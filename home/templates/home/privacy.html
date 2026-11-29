@@ -1,11 +1,193 @@
 {% extends 'base.html' %}
 
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'craftr/css/legal.css' %}">
+{% endblock %}
+
 {% block head %}
 <title>Privacy policy | Craftr 2025</title>
+<meta name="description"
+    content="How Craftr collects, uses and protects your personal data, which cookies it sets, and how to exercise your rights under UK GDPR.">
 {% endblock %}
 
 {% block content %}
-<div class="container container--narrow">
+<div class="container container--narrow legal">
     <h1 class="page-title">Privacy policy</h1>
+    <p class="page-intro">This explains what personal data Craftr collects, why, where it is kept, and the choices you have. We have tried to keep it plain.</p>
+    <p class="legal__updated"><strong>Last updated:</strong> <time datetime="2026-11-29">29 November 2026</time></p>
+
+    <nav class="legal__contents sticker-panel vinyl-sun" aria-labelledby="contents-title">
+        <div class="sticker-panel__body">
+            <h2 id="contents-title" class="legal__contents-title">On this page</h2>
+            <ul>
+                <li><a href="#who">Who runs this site</a></li>
+                <li><a href="#data">What we collect</a></li>
+                <li><a href="#why">Why we use it</a></li>
+                <li><a href="#where">Where it is stored</a></li>
+                <li><a href="#retention">How long we keep it</a></li>
+                <li><a href="#analytics">Google Analytics</a></li>
+                <li><a href="#cookies">Cookies</a></li>
+                <li><a href="#rights">Your rights</a></li>
+                <li><a href="#changes">Changes to this policy</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="sticker-panel vinyl-cobalt" id="who" aria-labelledby="who-title">
+        <div class="sticker-panel__head"><h2 id="who-title">Who runs this site</h2></div>
+        <div class="sticker-panel__body">
+            <p>Craftr is an example event website run by Dominic Francis. It is not a real commercial event. For the purposes of UK data protection law, Dominic Francis is the data controller for the personal data described here.</p>
+            <p>If you have a question about this policy or your data, use the <a href="{% url 'contact' %}">contact page</a>.</p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-tangerine" id="data" aria-labelledby="data-title">
+        <div class="sticker-panel__head"><h2 id="data-title">What we collect</h2></div>
+        <div class="sticker-panel__body">
+            <h3>When you register an account</h3>
+            <p>Your username, first name, last name and email address, and a password. Your password is never stored as you typed it: it is turned into a one-way hash, so nobody working on the site can read it.</p>
+            <h3>When you complete your profile</h3>
+            <p>Your location and your experience level, and optionally a profile photograph. These appear on your own account page.</p>
+            <h3>When you enrol on a class</h3>
+            <p>A record linking your account to the class, so we can show you your timetable and manage places.</p>
+            <h3>When you use the contact form</h3>
+            <p>Your first name, last name, email address and the message you write. We keep a copy of every submission and also receive it by email.</p>
+            <h3>Automatically</h3>
+            <p>The site sets a small number of cookies, listed <a href="#cookies">below</a>. Our servers also keep routine technical logs, such as your IP address and the pages requested, so that we can keep the site running securely. If you accept analytics, Google Analytics collects usage information as described <a href="#analytics">below</a>.</p>
+            <p>We do not ask for payment details, and we do not knowingly collect any special category data.</p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-leaf" id="why" aria-labelledby="why-title">
+        <div class="sticker-panel__head"><h2 id="why-title">Why we use it</h2></div>
+        <div class="sticker-panel__body">
+            <p>Under UK GDPR we must have a lawful basis for using your data. These are ours.</p>
+            <ul class="legal__list">
+                <li><strong>To run your account and your enrolments</strong> (registering, logging in, showing your classes, withdrawing). Basis: performing the service you asked for (contract).</li>
+                <li><strong>To answer your contact message.</strong> Basis: our legitimate interest in replying to people who write to us.</li>
+                <li><strong>To keep the site secure and working</strong>, including server logs and the session and security cookies. Basis: our legitimate interest in running a safe site.</li>
+                <li><strong>To understand how the site is used</strong> with Google Analytics. Basis: your consent, which you can refuse or withdraw at any time without losing any other part of the site.</li>
+            </ul>
+            <p>We do not sell your data, and we do not use it for advertising or automated decisions.</p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-pink" id="where" aria-labelledby="where-title">
+        <div class="sticker-panel__head"><h2 id="where-title">Where it is stored</h2></div>
+        <div class="sticker-panel__body">
+            <p>The site runs on Amazon Web Services (AWS) in the United Kingdom region, London (eu-west-2).</p>
+            <ul class="legal__list">
+                <li><strong>Amazon EC2</strong> runs the website application.</li>
+                <li><strong>Amazon S3 and CloudFront</strong> hold and deliver uploaded images, such as profile photographs. The storage bucket is private and images are delivered only through CloudFront.</li>
+                <li><strong>Amazon SES</strong> sends the email that notifies us of contact form messages.</li>
+            </ul>
+            <p>Your account, profile, enrolment and contact records are kept in the site's database, which is connected to over an encrypted connection. AWS acts as our processor and handles this data only on our instructions.</p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-sun" id="retention" aria-labelledby="retention-title">
+        <div class="sticker-panel__head"><h2 id="retention-title">How long we keep it</h2></div>
+        <div class="sticker-panel__body">
+            <ul class="legal__list">
+                <li><strong>Account, profile and enrolments:</strong> until you delete your account. You can do this yourself from your account page, which removes your account, profile and enrolments.</li>
+                <li><strong>Profile photograph:</strong> until you replace it or delete your account. Profile photographs are not copied to our backups.</li>
+                <li><strong>Contact messages:</strong> for up to 12 months after we receive them, unless we need to keep one longer to deal with a continuing matter.</li>
+                <li><strong>Server logs:</strong> for a short period, normally no more than a few weeks.</li>
+                <li><strong>Analytics data:</strong> Google Analytics keeps usage data for the period set in our analytics account, and no longer than 14 months.</li>
+            </ul>
+            <p>When the periods above end, we delete the data or remove anything that identifies you.</p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-cobalt" id="analytics" aria-labelledby="analytics-title">
+        <div class="sticker-panel__head"><h2 id="analytics-title">Google Analytics</h2></div>
+        <div class="sticker-panel__body">
+            <p>We use Google Analytics 4 to see how many people visit, which pages they read and how they reach us, so we can improve the site.</p>
+            <ul class="legal__list">
+                <li><strong>Only after you consent.</strong> Nothing from Google is loaded until you choose Accept analytics. If you reject, or have not chosen, Google Analytics does not run and sets no cookies.</li>
+                <li><strong>IP anonymisation is on.</strong> Your IP address is anonymised before it is stored.</li>
+                <li><strong>What it measures:</strong> pages viewed, time on the site, the type of device and browser, your approximate location (country or city level) and how you arrived. We do not use it to identify you personally.</li>
+                <li><strong>Google as processor.</strong> Google acts as our processor for this data.</li>
+                <li><strong>International transfers.</strong> Google may process analytics data on servers outside the UK, including in the United States. Such transfers rely on the safeguards Google puts in place under UK data protection law, such as approved contract terms.</li>
+            </ul>
+            <p>You can withdraw consent at any time, as described under <a href="#cookies">Cookies</a>. Doing so removes the analytics cookies from your browser.</p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-tangerine" id="cookies" aria-labelledby="cookies-title">
+        <div class="sticker-panel__head"><h2 id="cookies-title">Cookies</h2></div>
+        <div class="sticker-panel__body">
+            <p>Cookies are small files a site saves in your browser. Strictly necessary cookies keep the site working and do not need consent. Analytics cookies are set only if you accept them.</p>
+            <table class="legal__table">
+                <caption class="visually-hidden">Cookies used by Craftr</caption>
+                <thead>
+                    <tr><th scope="col">Cookie</th><th scope="col">Purpose</th><th scope="col">Duration</th><th scope="col">Type</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row" data-label="Cookie"><code>craftr_consent</code></th>
+                        <td data-label="Purpose">Remembers your cookie choice (accepted or rejected).</td>
+                        <td data-label="Duration">180 days</td>
+                        <td data-label="Type">Strictly necessary, first party</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" data-label="Cookie"><code>sessionid</code></th>
+                        <td data-label="Purpose">Keeps you logged in while you use the site.</td>
+                        <td data-label="Duration">Up to 2 weeks</td>
+                        <td data-label="Type">Strictly necessary, first party</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" data-label="Cookie"><code>csrftoken</code></th>
+                        <td data-label="Purpose">Protects forms from cross-site request forgery.</td>
+                        <td data-label="Duration">Up to 1 year</td>
+                        <td data-label="Type">Strictly necessary, first party</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" data-label="Cookie"><code>_ga</code></th>
+                        <td data-label="Purpose">Google Analytics: tells returning visitors apart, so visits can be counted.</td>
+                        <td data-label="Duration">Up to 2 years</td>
+                        <td data-label="Type">Analytics, only with consent</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" data-label="Cookie"><code>_ga_&lt;container-id&gt;</code></th>
+                        <td data-label="Purpose">Google Analytics: keeps track of the current session. The name ends with our analytics container identifier.</td>
+                        <td data-label="Duration">Up to 2 years</td>
+                        <td data-label="Type">Analytics, only with consent</td>
+                    </tr>
+                </tbody>
+            </table>
+            <h3>Changing your cookie choice</h3>
+            <p>Use the <strong>Cookie settings</strong> button in the footer of any page to reopen the choice and accept or reject analytics again. You can also delete cookies in your browser settings.</p>
+            <p><button type="button" class="btn btn--secondary" data-consent-open>Cookie settings</button></p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-leaf" id="rights" aria-labelledby="rights-title">
+        <div class="sticker-panel__head"><h2 id="rights-title">Your rights</h2></div>
+        <div class="sticker-panel__body">
+            <p>Under UK GDPR you have the right to:</p>
+            <ul class="legal__list">
+                <li>be told how your data is used (this policy);</li>
+                <li>ask for a copy of the data we hold about you;</li>
+                <li>have inaccurate data corrected;</li>
+                <li>ask us to erase your data;</li>
+                <li>ask us to restrict how we use it;</li>
+                <li>object to uses based on our legitimate interests;</li>
+                <li>receive the data you gave us in a portable form; and</li>
+                <li>withdraw consent at any time, where we rely on it.</li>
+            </ul>
+            <p>You can correct your name and email, and delete your account, from your <a href="{% url 'account' %}">account page</a>. For anything else, write to us through the <a href="{% url 'contact' %}">contact page</a>. We will normally reply within one month.</p>
+            <p>If you are unhappy with how we have handled your data, you have the right to complain to the Information Commissioner's Office (ICO) at <a href="https://ico.org.uk" target="_blank" rel="noopener noreferrer">ico.org.uk</a>. We would appreciate the chance to put things right first.</p>
+        </div>
+    </section>
+
+    <section class="sticker-panel vinyl-pink" id="changes" aria-labelledby="changes-title">
+        <div class="sticker-panel__head"><h2 id="changes-title">Changes to this policy</h2></div>
+        <div class="sticker-panel__body">
+            <p>If we change how we use your data we will update this page and the date at the top.</p>
+        </div>
+    </section>
 </div>
 {% endblock %}

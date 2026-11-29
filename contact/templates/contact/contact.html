@@ -2,6 +2,10 @@
 
 {% load static %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'craftr/css/contact.css' %}">
+{% endblock %}
+
 {% block head %}
 
 <title>Contact Us | Craftr 2025</title>
@@ -17,50 +21,60 @@
 
 {% block content %}
 
-<!-- Page explanation -->
-<main class="contact-background">
-    <div class="hero mt-5 mb-5">
-        <h1>Get In Touch</h1>
-        <div class="container-fluid">
-            <div class="row justify-content-center">
-                <div class="col-6 mt-2">
-                    <h2>Need help? We're here for you!</h2>
-                    <p>Have a question about Craftr or need technical support?<br><br>Reach out to our friendly team and
-                        we'll get back
-                        to you as soon as possible. We love hearing from our fellow crafters!</p>
+<div class="container contact">
+    <div class="contact__intro">
+        <h1 class="page-title">Get In Touch</h1>
+        <h2 class="contact__sub">Need help? We're here for you!</h2>
+        <p>Have a question about Craftr or need technical support?</p>
+        <p>Reach out to our friendly team and we'll get back to you as soon as possible. We love hearing from our fellow crafters!</p>
+    </div>
+
+    <!-- Contact form. novalidate so the server's field errors, which are
+         tied to each input, are what the visitor sees. -->
+    <div class="sticker-panel vinyl-leaf contact__panel">
+        <div class="sticker-panel__body">
+            <form method="POST" class="form contact-form" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
                 </div>
-            </div>
+                {% endif %}
+
+                <div class="contact__pair">
+                    <div class="field">
+                        <label for="id_first_name" class="label">First name</label>
+                        <input type="text" name="first_name" id="id_first_name" class="input" placeholder="Enter your first name" autocomplete="given-name" maxlength="{{ form.first_name.field.max_length }}" value="{{ form.first_name.value|default_if_none:'' }}" required{% if form.first_name.errors %} aria-invalid="true" aria-describedby="id_first_name_error"{% endif %}>
+                        {% for error in form.first_name.errors %}<p class="error-text" id="id_first_name_error">{{ error }}</p>{% endfor %}
+                    </div>
+
+                    <div class="field">
+                        <label for="id_last_name" class="label">Last name</label>
+                        <input type="text" name="last_name" id="id_last_name" class="input" placeholder="Enter your last name" autocomplete="family-name" maxlength="{{ form.last_name.field.max_length }}" value="{{ form.last_name.value|default_if_none:'' }}" required{% if form.last_name.errors %} aria-invalid="true" aria-describedby="id_last_name_error"{% endif %}>
+                        {% for error in form.last_name.errors %}<p class="error-text" id="id_last_name_error">{{ error }}</p>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="id_email" class="label">Email</label>
+                    <input type="email" name="email" id="id_email" class="input" placeholder="Enter your email address" autocomplete="email" value="{{ form.email.value|default_if_none:'' }}" required{% if form.email.errors %} aria-invalid="true" aria-describedby="id_email_error"{% endif %}>
+                    {% for error in form.email.errors %}<p class="error-text" id="id_email_error">{{ error }}</p>{% endfor %}
+                </div>
+
+                <div class="field">
+                    <label for="id_message" class="label">Message</label>
+                    <textarea name="message" id="id_message" class="textarea" rows="6" placeholder="Enter your message" required{% if form.message.errors %} aria-invalid="true" aria-describedby="id_message_error"{% endif %}>{{ form.message.value|default_if_none:'' }}</textarea>
+                    {% for error in form.message.errors %}<p class="error-text" id="id_message_error">{{ error }}</p>{% endfor %}
+                </div>
+
+                <div class="actions contact__actions">
+                    <button type="submit" class="btn btn--primary">Send</button>
+                    <button type="reset" class="btn btn--secondary">Clear</button>
+                </div>
+            </form>
         </div>
     </div>
-    <!-- Contact form -->
-    <form method="POST" class="contact-form">
-        {% csrf_token %}
-
-        <div class="form-group">
-            <label for="id_first_name" class="mt-2 mb-3">First name</label>
-            {{ form.first_name }}
-        </div>
-
-        <div class="form-group">
-            <label for="id_last_name" class="mb-3">Last name</label>
-            {{ form.last_name }}
-        </div>
-
-        <div class="form-group">
-            <label for="id_email" class="mt-3 mb-3">Email</label>
-            {{ form.email }}
-        </div>
-
-        <div class="form-group">
-            <label for="id_message" class="mt-3 mb-3">Message</label>
-            {{ form.message }}
-        </div>
-
-        <div id="button-container">
-            <button type="submit" class="base-button green-btn">Send</button>
-            <input type="reset" value="Clear" class="base-button mint-btn">
-        </div>
-    </form>
-</main>
+</div>
 
 {% endblock %}

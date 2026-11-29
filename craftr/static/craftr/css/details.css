@@ -1,0 +1,69 @@
+/* Class details page only. Shared tokens and components come from base.css. */
+
+.details__intro { margin-bottom: var(--space-6); }
+.details__intro .page-intro { margin-bottom: var(--space-3); }
+.details__lead { max-width: 62ch; font-size: var(--text-lg); margin-bottom: var(--space-3); }
+
+.details__layout {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+}
+
+.details__photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: calc(var(--radius-lg) - var(--weed)) calc(var(--radius-lg) - var(--weed)) 0 0;
+}
+.details__class .sticker-panel__head { border-radius: 0; }
+.details__title { color: inherit; font-size: var(--text-2xl); font-weight: 900; line-height: 1.1; margin-bottom: var(--space-3); }
+.details__badges { margin: 0; }
+.badge--beginner { background: var(--leaf); color: var(--ink); }
+.badge--intermediate { background: var(--sun); color: var(--ink); }
+.badge--advanced { background: var(--pink); color: var(--ink); }
+
+.details__facts { margin: 0 0 var(--space-5); display: grid; gap: var(--space-3); }
+.details__facts dt { font-weight: 700; color: var(--ink-soft); font-size: var(--text-sm); }
+.details__facts dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--text-xl); line-height: 1.2; }
+
+.details__subhead { font-size: var(--text-lg); font-weight: 800; margin-bottom: var(--space-2); }
+.details__subhead--head { color: inherit; margin-bottom: 0; }
+.details__body p, .details__class p, .details__instructor p { max-width: 65ch; }
+
+/* The action sticker: the one thing to do on this page */
+.details__action .sticker-panel__body { padding: var(--space-5); }
+.details__buttons { margin-top: 0; flex-direction: column; }
+.details__buttons > * { width: 100%; }
+.btn--big { min-height: 64px; font-size: 1.4rem; }
+
+.details__instructor-head { display: flex; align-items: center; gap: var(--space-4); }
+.details__avatar {
+    flex: none;
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border: 4px solid var(--white);
+    border-radius: 50%;
+}
+.details__instructor-name { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: var(--text-xl); line-height: 1.1; }
+
+@media (min-width: 900px) {
+    .details__layout {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        grid-template-areas: "class action" "class instructor";
+    }
+    .details__class { grid-area: class; }
+    .details__action { grid-area: action; }
+    .details__instructor { grid-area: instructor; }
+}
+
+/* base.css sets the panel's default vinyl on .sticker-panel itself, so the
+   colour classes need the extra specificity to win here. */
+.sticker-panel.vinyl-cobalt { --vinyl: var(--cobalt); --on-vinyl: var(--white); }
+.sticker-panel.vinyl-leaf { --vinyl: var(--leaf); --on-vinyl: var(--ink); }
+.sticker-panel.vinyl-sun { --vinyl: var(--sun); --on-vinyl: var(--ink); }
+.details__action { background: var(--vinyl); }
+.details__action .sticker-panel__body { background: transparent; }
+.details__instructor-head .details__subhead--head { color: inherit; }
