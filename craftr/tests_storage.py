@@ -2,7 +2,7 @@
 
 from django.test import SimpleTestCase
 
-from craftr.storage import LONG_CACHE, MediaStorage
+from craftr.storage import LONG_CACHE, NO_CACHE, MediaStorage
 
 
 class MediaStorageTests(SimpleTestCase):
@@ -19,15 +19,15 @@ class MediaStorageTests(SimpleTestCase):
                 params = self.storage.get_object_parameters(key)
                 self.assertEqual(params["CacheControl"], LONG_CACHE)
 
-    def test_profile_photographs_are_not_cached(self):
-        """Personal photographs get no long browser cache."""
+    def test_profile_photographs_are_checked_on_every_use(self):
+        """Personal photographs are never held fresh in a browser."""
         params = self.storage.get_object_parameters("craftr/profiles/c.webp")
-        self.assertNotIn("CacheControl", params)
+        self.assertEqual(params["CacheControl"], NO_CACHE)
 
     def test_folder_name_outside_the_location_is_not_matched(self):
         """Only the folder directly under AWS_LOCATION counts."""
         params = self.storage.get_object_parameters(
-            "craftr/profiles/classes/d.webp"
+            "craftr/other/classes/d.webp"
         )
         self.assertNotIn("CacheControl", params)
 

@@ -81,7 +81,8 @@
 /*
  * FONTS: self-hosted Figtree and Gabarito (issue #146).
  *
- * Both are variable fonts under the SIL Open Font License 1.1, copied from
+ * Both are variable fonts under the SIL Open Font License 1.1 (see
+ * fonts/OFL-figtree.txt and fonts/OFL-gabarito.txt), copied from
  * Google Fonts. One file per subset covers every weight the site uses, so
  * the page makes no request to another origin before it can show text.
  * The unicode-range values are Google's, so a browser fetches the
