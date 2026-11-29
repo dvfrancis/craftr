@@ -29,3 +29,31 @@ class HomePageTests(TestCase):
         """The page's main call to action points at the class list."""
         response = self.client.get(reverse("home"))
         self.assertContains(response, reverse("diary"))
+
+
+class FoundationTests(TestCase):
+    """Cover the shared shell: privacy URL, consent banner, analytics gate."""
+
+    def test_privacy_page_renders(self):
+        """The privacy policy URL resolves and returns 200."""
+        response = self.client.get(reverse("privacy"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Privacy policy")
+
+    def test_analytics_not_loaded_before_consent(self):
+        """
+        Google Analytics is absent from the served HTML.
+
+        base.js injects it only after the visitor has granted consent, so
+        the string must never appear in the page source.
+        """
+        content = self.client.get(reverse("home")).content.decode()
+        self.assertNotIn("googletagmanager.com", content)
+
+    def test_base_renders_consent_banner(self):
+        """Every page carries the consent banner and its two buttons."""
+        content = self.client.get(reverse("home")).content.decode()
+        self.assertIn('id="consent-banner"', content)
+        self.assertIn("Accept analytics", content)
+        self.assertIn('data-consent="denied"', content)
+        self.assertIn("Cookie settings", content)
