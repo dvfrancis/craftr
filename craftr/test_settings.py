@@ -9,7 +9,7 @@ This exists so the suite runs on a clean checkout with no environment set up
 and no PostgreSQL server, which is what kept the apps' tests.py files empty
 stubs until issue #106.
 
-It changes three things and nothing else. Everything not listed here is
+It changes four things and nothing else. Everything not listed here is
 inherited from craftr.settings, so the tests exercise the real configuration.
 """
 
@@ -44,3 +44,10 @@ STORAGES = {
 STORAGES["default"] = {
     "BACKEND": "django.core.files.storage.InMemoryStorage",
 }
+
+# The test client sends plain http requests. With DEBUG false, the redirect
+# from issue #145 would answer every one of them with a 301 to https, so no
+# test would reach a view. craftr/tests_security.py turns it back on to test
+# the redirect itself. The secure cookie flags and HSTS stay as production
+# sets them.
+SECURE_SSL_REDIRECT = False
