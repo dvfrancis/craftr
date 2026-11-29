@@ -54,6 +54,13 @@ ALLOWED_HOSTS = [
     ).split(",") if h.strip()
 ]
 
+# Canonical links, Open Graph URLs and JSON-LD are built from this, not from
+# the request's Host header. Every allowed host would otherwise declare itself
+# canonical, and search engines would index each alias as a separate page.
+SITE_URL = os.environ.get(
+    "SITE_URL", "https://craftr.dominicfrancis.co.uk"
+).rstrip("/")
+
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -97,6 +104,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'craftr.seo.site_context',
             ],
         },
     },

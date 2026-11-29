@@ -21,10 +21,10 @@ import json
 import re
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.serializers.json import DjangoJSONEncoder
 from django.urls import reverse
-from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 
 SITE_NAME = "Craftr 2025"
@@ -72,17 +72,20 @@ def truncate_description(text, limit=DESCRIPTION_LIMIT):
     """
     Reduce text to a meta description no longer than ``limit`` characters.
 
-    Markup is stripped and whitespace collapsed first. Longer text is cut on
-    a word boundary and ends in an ellipsis, which counts towards the limit.
+    Whitespace is collapsed first. Markup is not stripped: every source is
+    plain text that the pages print escaped, so anything in angle brackets
+    is visible to the visitor and belongs in the description too. Longer
+    text is cut on a word boundary and ends in an ellipsis, which counts
+    towards the limit.
 
     Args:
-        text (str): The source text, possibly containing HTML.
+        text (str): The plain source text.
         limit (int): The maximum length of the result.
 
     Returns:
         str: The plain-text description.
     """
-    clean = re.sub(r"\s+", " ", strip_tags(text)).strip()
+    clean = re.sub(r"\s+", " ", text).strip()
     if len(clean) <= limit:
         return clean
     cut = clean[:limit - 1]
@@ -92,56 +95,76 @@ def truncate_description(text, limit=DESCRIPTION_LIMIT):
     return cut.rstrip(" ,;:-") + "…"
 
 
-def absolute_url(request, path):
+def absolute_url(path):
     """
-    Build an absolute https URL for a path on this site.
+    Build an absolute URL for a path on this site.
 
-    https is stated outright, as in craftr/sitemaps.py: production sits
-    behind a TLS-terminating proxy, so ``request.scheme`` would say http.
+    The origin is ``settings.SITE_URL``, not the request's Host header, so
+    every allowed host names the same canonical address. A URL that is
+    already absolute, such as a CloudFront media URL, is returned unchanged.
 
     Args:
-        request: The HTTP request object, for the host.
-        path (str): A path beginning with a slash.
+        path (str): A path beginning with a slash, or an absolute URL.
 
     Returns:
         str: The absolute URL.
     """
-    return "https://{}{}".format(request.get_host(), path)
+    if path.startswith(("https://", "http://")):
+        return path
+    return settings.SITE_URL + path
 
 
-def default_image_url(request):
+def default_image_url():
     """
     Return the absolute URL of the site's default social image.
-
-    Args:
-        request: The HTTP request object.
 
     Returns:
         str: The absolute URL, resolved through the static files storage.
     """
-    return absolute_url(request, staticfiles_storage.url(DEFAULT_SOCIAL_IMAGE))
+    return absolute_url(staticfiles_storage.url(DEFAULT_SOCIAL_IMAGE))
 
 
-def _organizer(request):
-    """Return the ``Organization`` node shared by the event documents."""
+def site_context(request):
+    """
+    Give every template the site origin and the default social image.
+
+    base.html builds its canonical and Open Graph URLs from these, so the
+    tags and the JSON-LD share one origin and one default image.
+
+    Args:
+        request: The HTTP request object. Unused.
+
+    Returns:
+        dict: ``site_url`` and ``default_og_image``.
+    """
     return {
-        "@type": "Organization",
-        "name": "Craftr",
-        "url": absolute_url(request, reverse("home")),
+        "site_url": settings.SITE_URL,
+        "default_og_image": default_image_url(),
     }
 
 
-def home_event(request):
+def _organizer():
+    """
+    Build the ``Organization`` node shared by the event documents.
+
+    Returns:
+        dict: The schema.org node.
+    """
+    return {
+        "@type": "Organization",
+        "name": "Craftr",
+        "url": absolute_url(reverse("home")),
+    }
+
+
+def home_event():
     """
     Build the ``Event`` describing the whole of Craftr 2025.
-
-    Args:
-        request: The HTTP request object.
 
     Returns:
         dict: The schema.org document.
     """
-    home = absolute_url(request, reverse("home"))
+    home = absolute_url(reverse("home"))
     return {
         "@context": "https://schema.org",
         "@type": "Event",
@@ -152,8 +175,8 @@ def home_event(request):
         "eventAttendanceMode": ONLINE_MODE,
         "eventStatus": SCHEDULED,
         "location": {"@type": "VirtualLocation", "url": home},
-        "image": [default_image_url(request)],
-        "organizer": _organizer(request),
+        "image": [default_image_url()],
+        "organizer": _organizer(),
     }
 
 
@@ -173,12 +196,29 @@ def london_iso(day, time):
     return datetime.datetime.combine(day, time, tzinfo=zone).isoformat()
 
 
-def class_event(request, event_class, description):
+def class_image_url(event_class):
+    """
+    Return the absolute URL of a class's image, or the default image.
+
+    The guard is needed because ``ImageField.url`` raises ``ValueError``
+    when the field is empty.
+
+    Args:
+        event_class (EventClass): The class to describe.
+
+    Returns:
+        str: The absolute URL.
+    """
+    if event_class.class_image:
+        return absolute_url(event_class.class_image.url)
+    return default_image_url()
+
+
+def class_event(event_class, description):
     """
     Build the ``Event`` for one class.
 
     Args:
-        request: The HTTP request object.
         event_class (EventClass): The class to describe.
         description (str): The already-truncated plain-text description.
 
@@ -186,10 +226,6 @@ def class_event(request, event_class, description):
         dict: The schema.org document.
     """
     day = event_class.event_day.day_date
-    if event_class.class_image:
-        image = event_class.class_image.url
-    else:
-        image = default_image_url(request)
     return {
         "@context": "https://schema.org",
         "@type": "Event",
@@ -201,17 +237,15 @@ def class_event(request, event_class, description):
         "eventStatus": SCHEDULED,
         "location": {
             "@type": "VirtualLocation",
-            "url": absolute_url(
-                request, reverse("details", args=[event_class.id])
-            ),
+            "url": absolute_url(reverse("details", args=[event_class.id])),
         },
-        "image": [image],
+        "image": [class_image_url(event_class)],
         "performer": {"@type": "Person", "name": event_class.instructor},
-        "organizer": _organizer(request),
+        "organizer": _organizer(),
         "superEvent": {
             "@type": "Event",
             "name": SITE_NAME,
-            "url": absolute_url(request, reverse("home")),
+            "url": absolute_url(reverse("home")),
         },
     }
 

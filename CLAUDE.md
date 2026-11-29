@@ -73,6 +73,7 @@ Everything comes from the environment. `settings.py` calls `load_dotenv()` only 
 | `DATABASE_URL` | Parsed by `dj_database_url`. `ssl_require` is on for every scheme except `sqlite`, so a plain local Postgres without TLS is still rejected, while `sqlite://` works for the test suite. |
 | `DEBUG` | String comparison against `'True'`; anything else is false. |
 | `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Comma-separated. Defaults preserve the old hardcoded Railway/Vercel values so unset behaves as before. |
+| `SITE_URL` | Origin for canonical links, Open Graph URLs and JSON-LD. Defaults to `https://craftr.dominicfrancis.co.uk`. The `Host` header is never used for these, so an alias cannot declare itself canonical. |
 | `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_REGION_NAME`, `AWS_S3_CUSTOM_DOMAIN` | All default to the production values, so unset works. No AWS credentials are read: boto3 uses the EC2 instance role. |
 
 `DEBUG` also selects the email backend: console when true, `django_ses.SESBackend` (region `eu-west-2`) when false. SES needs no credentials in the app — django-ses uses boto3, which picks up the EC2 instance role. `AWS_SES_AUTO_THROTTLE` is deliberately `None` because django-ses's throttling calls `ses:GetSendQuota`, which cannot be scoped to a resource.

@@ -1,6 +1,7 @@
 """Template tags for reading a block's output into a variable."""
 
 from django import template
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -35,7 +36,12 @@ class CaptureNode(template.Node):
         Returns:
             str: Always empty; the text lands in ``context[var_name]``.
         """
-        context[self.var_name] = self.nodelist.render(context).strip()
+        # The nodelist has already escaped every variable in the block.
+        # str.strip() returns a plain str, which {{ }} would escape a second
+        # time, so "&" would reach the browser tab as "&amp;".
+        context[self.var_name] = mark_safe(
+            self.nodelist.render(context).strip()
+        )
         return ""
 
 

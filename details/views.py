@@ -1,5 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.contrib import messages
 from .models import Enrolment, EventClass
 from django.conf import settings
@@ -39,6 +40,11 @@ def enrol(request, class_id):
     else:
         is_enrolled = False  # Default for non-logged-in users
     if request.method == "POST":
+        # Both actions need an account. Without this, an anonymous enrol
+        # reached Enrolment.objects.create with an AnonymousUser and raised
+        # ValueError, so the visitor saw the 500 page.
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
         action = request.POST.get("action")
         if action == "enrol" and not is_enrolled:
             Enrolment.objects.create(
@@ -63,9 +69,8 @@ def enrol(request, class_id):
         "details/details.html",
         {
             "meta_description": description,
-            "json_ld": seo.json_ld(
-                seo.class_event(request, event_class, description)
-            ),
+            "og_image": seo.class_image_url(event_class),
+            "json_ld": seo.json_ld(seo.class_event(event_class, description)),
             "event_class": event_class,
             "is_enrolled": is_enrolled,
             "class_placeholder": class_placeholder,

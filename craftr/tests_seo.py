@@ -4,7 +4,8 @@ import datetime
 import json
 import re
 
-from django.test import SimpleTestCase, TestCase
+from django.contrib.auth.models import User
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from craftr import seo
@@ -47,11 +48,11 @@ class JsonLdTests(SimpleTestCase):
         text = seo.json_ld({"d": datetime.date(2025, 4, 21)})
         self.assertEqual(json.loads(text), {"d": "2025-04-21"})
 
-    def test_short_text_is_unchanged_apart_from_markup(self):
-        """Tags are stripped and whitespace collapsed."""
+    def test_short_text_only_has_whitespace_collapsed(self):
+        """Angle-bracketed text is visible on the page, so it is kept."""
         self.assertEqual(
-            seo.truncate_description("<p>Hello\n  <b>world</b></p>"),
-            "Hello world",
+            seo.truncate_description("Bring a <your initials>\n  stencil"),
+            "Bring a <your initials> stencil",
         )
 
     def test_long_text_is_cut_on_a_word_within_the_limit(self):
@@ -78,6 +79,7 @@ class JsonLdTests(SimpleTestCase):
         )
 
 
+@override_settings(SITE_URL="https://craftr.example")
 class SeoPageTests(TestCase):
     """Cover the head markup on the home, class and FAQ pages."""
 
@@ -106,15 +108,65 @@ class SeoPageTests(TestCase):
         response = self.client.get(reverse("faq") + "?utm=x")
         self.assertContains(
             response,
-            '<link rel="canonical" href="https://testserver/faq/">',
+            '<link rel="canonical" href="https://craftr.example/faq/">',
         )
+
+    def test_canonical_ignores_the_host_header(self):
+        """An alias host still names the configured site as canonical."""
+        with self.settings(ALLOWED_HOSTS=["alias.example"]):
+            response = self.client.get(
+                reverse("faq"), HTTP_HOST="alias.example"
+            )
+        self.assertContains(
+            response,
+            '<link rel="canonical" href="https://craftr.example/faq/">',
+        )
+        self.assertNotContains(response, "alias.example")
+
+    def test_title_with_apostrophe_and_ampersand_is_escaped_once(self):
+        """Captured blocks are not escaped a second time."""
+        self.event_class.class_title = "Beginner's Cut & Press"
+        self.event_class.save()
+        html = self.client.get(self.class_url).content.decode()
+        self.assertIn(
+            "<title>Beginner&#x27;s Cut &amp; Press | Craftr 2025</title>",
+            html,
+        )
+        self.assertIn(
+            'og:title" content="Beginner&#x27;s Cut &amp; Press', html
+        )
+        self.assertNotIn("&amp;#x27;", html)
+        self.assertNotIn("&amp;amp;", html)
+
+    def test_class_with_an_image_shares_that_image(self):
+        """og:image and the Event image both use the class's own image."""
+        self.event_class.class_image.name = "classes/laser.webp"
+        self.event_class.save()
+        response = self.client.get(self.class_url)
+        url = seo.class_image_url(self.event_class)
+        self.assertIn("classes/laser.webp", url)
+        self.assertContains(
+            response, '<meta property="og:image" content="{}">'.format(url)
+        )
+        (doc,) = ld_documents(response)
+        self.assertEqual(doc["image"], [url])
+
+    def test_anonymous_post_redirects_to_login(self):
+        """A logged-out enrol is sent to log in, not to the 500 page."""
+        response = self.client.post(self.class_url, {"action": "enrol"})
+        self.assertRedirects(
+            response,
+            "{}?next={}".format(reverse("login"), self.class_url),
+            fetch_redirect_response=False,
+        )
+        self.assertFalse(User.objects.exists())
 
     def test_canonical_on_a_class_page(self):
         """A class page declares its own address."""
         response = self.client.get(self.class_url)
         self.assertContains(
             response,
-            '<link rel="canonical" href="https://testserver{}">'.format(
+            '<link rel="canonical" href="https://craftr.example{}">'.format(
                 self.class_url
             ),
         )
@@ -136,9 +188,8 @@ class SeoPageTests(TestCase):
             '<meta property="og:locale" content="en_GB">',
             '<meta property="og:title" content="Vinyl basics | Craftr 2025">',
             '<meta name="twitter:card" content="summary_large_image">',
-            '<meta property="og:url" content="https://testserver{}">'.format(
-                self.class_url
-            ),
+            '<meta property="og:url" content="https://craftr.example'
+            '{}">'.format(self.class_url),
         ):
             self.assertIn(fragment, html)
         description = response.context["meta_description"]
@@ -146,7 +197,7 @@ class SeoPageTests(TestCase):
             'og:description" content="{}"'.format(description), html
         )
         self.assertRegex(
-            html, r'og:image" content="https://testserver/[^"]+\.webp"'
+            html, r'og:image" content="https://craftr.example/[^"]+\.webp"'
         )
 
     def test_home_event_document(self):

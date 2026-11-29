@@ -16,19 +16,19 @@
 
     {% block seo_meta %}
     {% comment %}Query strings are left out of the canonical on purpose, so
-       ?next= and tracking parameters all consolidate on one address. https
-       is stated outright because production sits behind a TLS-terminating
-       proxy. 404.html empties this block: an error page has no address
-       worth declaring.{% endcomment %}
-    <link rel="canonical" href="https://{{ request.get_host }}{{ request.path }}">
+       ?next= and tracking parameters all consolidate on one address. The
+       origin is settings.SITE_URL, not the Host header, so every alias names
+       the same address. 404.html empties this block: an error page has no
+       address worth declaring.{% endcomment %}
+    <link rel="canonical" href="{{ site_url }}{{ request.path }}">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Craftr">
     <meta property="og:locale" content="en_GB">
     <meta property="og:title" content="{{ page_title }}">
     <meta property="og:description" content="{{ page_description }}">
-    <meta property="og:url" content="https://{{ request.get_host }}{{ request.path }}">
-    <meta property="og:image" content="https://{{ request.get_host }}{% block og_image %}{% static 'craftr/images/workshop-cricut-machine-basics.webp' %}{% endblock %}">
+    <meta property="og:url" content="{{ site_url }}{{ request.path }}">
+    <meta property="og:image" content="{% block og_image %}{{ default_og_image }}{% endblock %}">
     <meta name="twitter:card" content="summary_large_image">
     {% endblock %}
 

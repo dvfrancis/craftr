@@ -21,7 +21,7 @@ def home_page(request):
         'home/index.html',
         {
             'meta_description': seo.HOME_DESCRIPTION,
-            'json_ld': seo.json_ld(seo.home_event(request)),
+            'json_ld': seo.json_ld(seo.home_event()),
         },
     )
 
