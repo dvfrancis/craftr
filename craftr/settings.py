@@ -222,7 +222,9 @@ STORAGES = {
     # column, or roll the data back without reverting this, and every image
     # 404s.
     'default': {
-        'BACKEND': 'storages.backends.s3.S3Storage',
+        # S3Storage plus a one-year Cache-Control on class and instructor
+        # images (issue #146). See craftr/storage.py.
+        'BACKEND': 'craftr.storage.MediaStorage',
     },
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
@@ -349,12 +351,12 @@ except ValueError:
 # Google search domain. www.google.com and www.google.co.uk are allowed;
 # visitors routed to another country's domain would lose those hits once
 # the policy is enforced, so check the console before enforcing it.
-# Remove the two Google Fonts hosts when the fonts are self-hosted (#146).
+# The fonts are self-hosted since #146, so no font host is listed.
 CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
     "script-src 'self' https://www.googletagmanager.com",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self' data: https://{} https://*.google-analytics.com "
     "https://*.analytics.google.com https://*.googletagmanager.com "
     "https://*.g.doubleclick.net https://www.google.com "

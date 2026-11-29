@@ -34,9 +34,11 @@
 
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'craftr/favicon.ico' %}">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    {% comment %}Gabarito sets every heading, including the largest text on
+       the page, so it is fetched before base.css asks for it. crossorigin is
+       required: fonts are always fetched in CORS mode, and a preload without
+       it is downloaded twice.{% endcomment %}
+    <link rel="preload" href="{% static 'craftr/fonts/gabarito-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 
     <link rel="stylesheet" href="{% static 'craftr/base.css' %}">
     <script src="{% static 'craftr/js/early.js' %}"></script>

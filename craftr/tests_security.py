@@ -74,7 +74,8 @@ class SecurityHeaderTests(TestCase):
         policy = response.headers["Content-Security-Policy-Report-Only"]
         self.assertIn("default-src 'self'", policy)
         self.assertIn("https://www.googletagmanager.com", policy)
-        self.assertIn("https://fonts.gstatic.com", policy)
+        self.assertIn("font-src 'self'", policy)
+        self.assertNotIn("fonts.g", policy)
         self.assertIn(
             "https://{}".format(settings.AWS_S3_CUSTOM_DOMAIN), policy
         )
