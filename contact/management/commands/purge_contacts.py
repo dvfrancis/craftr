@@ -15,8 +15,8 @@ class Command(BaseCommand):
     Delete contact messages older than 365 days.
 
     The privacy policy promises that messages are kept for up to 12 months
-    and then deleted. Nothing else does that, so this runs daily from cron
-    on the server.
+    and then deleted. Nothing else does that, so this runs daily from a systemd
+    timer (craftr-purge-contacts.timer) on the server.
     """
 
     help = (

@@ -89,7 +89,7 @@ The workflow then runs `aws ssm send-command --document-name DeployCraftr --inst
 
 `Procfile` (`web: gunicorn craftr.wsgi`) is a leftover from Heroku/Railway hosting and is not used by the current AWS deploy.
 
-The privacy policy promises contact messages are deleted after 12 months: `python3 manage.py purge_contacts` (with `--dry-run` to preview) does it, and must be scheduled daily by cron on the EC2 box, outside this repo.
+The privacy policy promises contact messages are deleted after 12 months: `python3 manage.py purge_contacts` (with `--dry-run` to preview) does it, and runs daily at 03:00 UTC from the systemd timer `craftr-purge-contacts.timer` on the EC2 box, outside this repo. Amazon Linux 2023 has no cron. The service unit skips the run while `contact/management/commands/purge_contacts.py` does not exist.
 
 ## Traps
 
