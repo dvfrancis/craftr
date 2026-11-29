@@ -1,6 +1,7 @@
 """Tests for the account page and its enrolment listing."""
 
 import datetime
+import re
 
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
@@ -75,9 +76,12 @@ class UserDetailsViewTests(TestCase):
         fails WCAG 2.5.3 (Label in Name).
         """
         content = self.client.get(reverse("account")).content.decode()
-        self.assertRegex(
-            content, r"<button(?![^>]*aria-label)[^>]*>\s*Delete Account\s*"
-            r"</button>")
+        buttons = re.findall(
+            r"<button([^>]*)>\s*Delete Account\s*</button>", content)
+        # The trigger and the dialog's confirm button.
+        self.assertEqual(len(buttons), 2)
+        for attributes in buttons:
+            self.assertNotIn("aria-label", attributes)
         self.assertNotIn("Delete user account", content)
 
     def test_requires_login(self):

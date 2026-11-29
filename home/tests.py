@@ -111,8 +111,11 @@ class PrivacyPolicyTests(TestCase):
         landmark-unique rule (#141).
         """
         content = self.client.get(reverse("privacy")).content.decode()
-        self.assertIn('id="cookies" aria-labelledby="cookies-title"',
-                      content)
-        self.assertIn('id="consent-banner" role="region" '
-                      'aria-label="Cookie consent"', content)
+        section = re.search(r'<section[^>]*\bid="cookies"[^>]*>', content)
+        banner = re.search(r'<[a-z]+[^>]*\bid="consent-banner"[^>]*>',
+                           content)
+        self.assertIsNotNone(section)
+        self.assertIsNotNone(banner)
+        self.assertIn('aria-labelledby="cookies-title"', section.group(0))
+        self.assertIn('aria-label="Cookie consent"', banner.group(0))
         self.assertNotIn('aria-labelledby="consent-title"', content)

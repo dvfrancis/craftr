@@ -196,12 +196,15 @@
                 Math.ceil(Math.max(covered, 0)) + 16,
                 root.clientHeight / 2
             );
-            // Our own padding is part of scrollHeight, so take it out
-            // before asking whether the page scrolls without it.
-            var current = parseFloat(root.style.paddingBottom) || 0;
-            var scrolls = root.scrollHeight - current > root.clientHeight;
+            // The padding goes on body, not html. body is border-box with
+            // min-height 100vh, so on a short page the padding sits inside
+            // that height: the footer moves up clear of the banner and the
+            // page still does not scroll. On a long page it adds room at
+            // the end, so the last links can scroll clear. Either way the
+            // decision never depends on the page height, which changes as
+            // fonts load and FAQ answers open.
             root.style.scrollPaddingBottom = space + 'px';
-            root.style.paddingBottom = scrolls ? space + 'px' : '';
+            document.body.style.paddingBottom = space + 'px';
         }
 
         /** Stop reserving space once the banner is gone. */
@@ -212,7 +215,7 @@
             }
             window.removeEventListener('resize', reserveSpace);
             document.documentElement.style.scrollPaddingBottom = '';
-            document.documentElement.style.paddingBottom = '';
+            document.body.style.paddingBottom = '';
         }
 
         function show() {
