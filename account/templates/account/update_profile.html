@@ -97,9 +97,9 @@
 
                 <div class="field">
                     <label class="label" for="id_photograph">Profile Picture</label>
-                    {% if profile_form.instance.photograph %}
+                    {% if profile_form.initial.photograph %}
                     <div class="current-photo">
-                        <img src="{{ profile_form.instance.photograph.url }}" alt="Current profile photo" width="72" height="72">
+                        <img src="{{ profile_form.initial.photograph.url }}" alt="Current profile photo" width="72" height="72">
                         <label class="check" for="photograph-clear_id">
                             <input type="checkbox" name="photograph-clear" id="photograph-clear_id">
                             Clear

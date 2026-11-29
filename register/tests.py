@@ -132,9 +132,12 @@ class ProfilePhotographDeletionTests(TestCase):
         with mock.patch.object(
             storage, "delete", side_effect=OSError("denied")
         ):
-            with self.assertLogs("register.models", level="ERROR"):
+            with self.assertLogs(
+                "register.models", level="ERROR"
+            ) as logs:
                 with self.captureOnCommitCallbacks(execute=True):
                     user.delete()
+        self.assertIn("photograph_erase_failed", logs.output[0])
         self.assertFalse(User.objects.filter(pk=user.pk).exists())
 
     def test_a_profile_without_a_photograph_is_deleted_cleanly(self):
@@ -185,6 +188,47 @@ class ProfilePhotographReplacementTests(TestCase):
         self.assertEqual(callbacks, [])
         self.assertTrue(storage.exists(name))
 
+    def test_update_fields_without_photograph_deletes_nothing(self):
+        """A save limited to other fields never erases the photograph."""
+        profile = self._profile()
+        storage, old = profile.photograph.storage, profile.photograph.name
+        profile.photograph = None
+        profile.location = "Elsewhere"
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            profile.save(update_fields=["location"])
+        self.assertEqual(callbacks, [])
+        self.assertTrue(storage.exists(old))
+
+    def test_a_stale_instance_does_not_erase_a_newer_photograph(self):
+        """An instance that never touched the field deletes nothing."""
+        profile = self._profile()
+        storage = profile.photograph.storage
+        stale = UserProfile.objects.get(pk=profile.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            profile.photograph.save(
+                "newer.webp", ContentFile(b"newer"), save=True
+            )
+        newer = profile.photograph.name
+        stale.location = "Elsewhere"
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            stale.save()
+        self.assertEqual(callbacks, [])
+        self.assertTrue(storage.exists(newer))
+
+    def test_a_failed_upload_keeps_the_old_file(self):
+        """If the new file cannot be stored, the old one survives."""
+        profile = self._profile()
+        storage, old = profile.photograph.storage, profile.photograph.name
+        with mock.patch.object(
+            storage, "_save", side_effect=OSError("full")
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                with self.assertRaises(OSError):
+                    profile.photograph.save(
+                        "new.webp", ContentFile(b"new"), save=True
+                    )
+        self.assertTrue(storage.exists(old))
+
 
 class EraseFileTests(TestCase):
     """_erase_file removes every version of one S3 key and nothing else."""
@@ -216,8 +260,12 @@ class EraseFileTests(TestCase):
         storage = mock.Mock(spec=S3Storage)
         storage._normalize_name.return_value = "craftr/profiles/a.webp"
         storage.bucket.object_versions.filter.side_effect = OSError("no")
-        with self.assertLogs("register.models", level="ERROR"):
+        with self.assertLogs("register.models", level="ERROR") as logs:
             _erase_file(storage, "profiles/a.webp")
+        self.assertIn(
+            "photograph_erase_failed key=craftr/profiles/a.webp",
+            logs.output[0],
+        )
 
 
 class RegisterNextRedirectTests(TestCase):

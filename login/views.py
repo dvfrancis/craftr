@@ -45,7 +45,8 @@ class CustomLoginView(LoginView):
         """
         Handle failed login attempts.
 
-        Displays an error message when the login attempt fails.
+        Adds nothing of its own: the template shows the form's non-field
+        errors inline, and a toast as well would report the failure twice.
 
         Args:
             form: The submitted login form.
@@ -53,8 +54,4 @@ class CustomLoginView(LoginView):
         Returns:
             HttpResponse: The response from the parent form_invalid method.
         """
-        messages.error(
-            self.request,
-            "Invalid username or password. Please try again."
-        )
         return super().form_invalid(form)

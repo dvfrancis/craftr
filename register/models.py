@@ -2,13 +2,21 @@ import logging
 
 from django.db import models, transaction
 from django.contrib.auth.models import User
-from django.db.models.signals import post_delete, post_save, pre_save
+from django.db.models.signals import (
+    post_delete, post_init, post_save
+)
 from django.dispatch import receiver
 from django.core.exceptions import ValidationError
 from storages.backends.s3 import S3Storage
 from storages.utils import clean_name
 
 logger = logging.getLogger(__name__)
+
+# Erasing a photograph needs s3:DeleteObject and s3:DeleteObjectVersion on
+# profiles/, which the IAM stack in infra/media-permissions.yaml grants.
+# Until that stack is applied every erase is denied. Failures are logged,
+# not raised, so the keys that were left behind can be found by searching
+# the logs for photograph_erase_failed.
 
 # Define the choices for experience levels
 BEGINNER = 'Beginner'
@@ -139,6 +147,7 @@ def _erase_file(storage, name):
     Returns:
         None.
     """
+    key = name
     try:
         if isinstance(storage, S3Storage):
             # The same key S3Storage.delete() builds, with AWS_LOCATION.
@@ -151,7 +160,9 @@ def _erase_file(storage, name):
         else:
             storage.delete(name)
     except Exception:  # noqa: BLE001 - any storage error is logged
-        logger.exception("Could not delete profile photograph %s", name)
+        logger.error(
+            "photograph_erase_failed key=%s", key, exc_info=True
+        )
 
 
 def _schedule_erase(storage, name):
@@ -171,34 +182,66 @@ def _schedule_erase(storage, name):
     transaction.on_commit(lambda: _erase_file(storage, name))
 
 
-@receiver(pre_save, sender=UserProfile)
-def delete_replaced_photograph(sender, instance, raw=False, **kwargs):
+@receiver(post_init, sender=UserProfile)
+def remember_loaded_photograph(sender, instance, **kwargs):
     """
-    Remove the old photograph when it is replaced or cleared.
+    Record the photograph name this instance was loaded with.
 
-    The privacy policy says a replaced photograph is deleted, but Django
-    never deletes files itself. For an existing row the stored name is
-    compared with the new one, and the old file is erased after commit
-    when they differ. An unchanged name deletes nothing.
+    The name is the instance's own view of what is stored. Comparing
+    against it later, rather than re-reading the row, means a save only
+    erases a file when this instance changed the field. A stale instance
+    that never touched the photograph therefore cannot erase a file that
+    another instance has since stored.
 
     Args:
         sender: The model class that sent the signal.
-        instance (UserProfile): The profile about to be saved.
-        raw (bool): True while loaddata is replaying a fixture.
+        instance (UserProfile): The profile that was just initialised.
         **kwargs: Additional keyword arguments.
 
     Returns:
         None.
     """
-    if raw or instance.pk is None:
+    # Read __dict__ directly: a deferred field would otherwise cost a
+    # query on every instantiation. Absent means unknown, stored as "".
+    value = instance.__dict__.get("photograph")
+    instance._loaded_photograph_name = getattr(value, "name", value) or ""
+
+
+@receiver(post_save, sender=UserProfile)
+def delete_replaced_photograph(
+    sender, instance, created=False, raw=False, update_fields=None, **kwargs
+):
+    """
+    Remove the old photograph when it is replaced or cleared.
+
+    The privacy policy says a replaced photograph is deleted, but Django
+    never deletes files itself. This runs after the row is written, so
+    the new file has been uploaded and the UPDATE has happened; if either
+    failed, this never runs and the old file is untouched. The name the
+    instance was loaded with is compared with the name just saved, and
+    the loaded file is erased after commit only when this instance changed
+    the field. The row is never re-read to decide.
+
+    Args:
+        sender: The model class that sent the signal.
+        instance (UserProfile): The profile that was saved.
+        created (bool): Whether the row was newly inserted.
+        raw (bool): True while loaddata is replaying a fixture.
+        update_fields: The fields passed to save(), or None for all.
+        **kwargs: Additional keyword arguments.
+
+    Returns:
+        None.
+    """
+    if raw or created:
         return
-    old = (
-        UserProfile.objects.filter(pk=instance.pk)
-        .values_list("photograph", flat=True)
-        .first()
-    )
-    if old and old != (instance.photograph.name or ""):
-        _schedule_erase(instance.photograph.storage, old)
+    if update_fields is not None and "photograph" not in update_fields:
+        return
+    loaded = getattr(instance, "_loaded_photograph_name", "")
+    saved = instance.photograph.name or ""
+    if loaded and loaded != saved:
+        _schedule_erase(instance.photograph.storage, loaded)
+    instance._loaded_photograph_name = saved
 
 
 @receiver(post_delete, sender=UserProfile)

@@ -108,3 +108,33 @@ class UserDetailsViewTests(TestCase):
         self.assertIn(
             "profile-placeholder", response.context["default_profile_url"]
         )
+
+
+class UpdateProfilePreviewTests(TestCase):
+    """The photo preview shows only the saved photograph."""
+
+    def test_failed_submit_does_not_preview_an_unsaved_upload(self):
+        """An upload on an invalid submission is not rendered back."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        user = User.objects.create_user("previewer", password="pw")
+        self.client.force_login(user)
+        upload = SimpleUploadedFile(
+            "new.gif",
+            b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff"
+            b"!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01"
+            b"\x00\x00\x02\x02D\x01\x00;",
+            content_type="image/gif",
+        )
+        response = self.client.post(
+            reverse("update_profile"),
+            {
+                "username": "previewer",
+                "email": "not-an-email",
+                "location": "Here",
+                "experience": "Beginner",
+                "photograph": upload,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Current profile photo")

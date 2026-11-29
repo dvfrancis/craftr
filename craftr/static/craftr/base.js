@@ -44,17 +44,21 @@
     }
 
     /**
-     * Expire a cookie on this exact host only.
+     * Expire a cookie on this exact host only, in both forms.
      *
      * Craftr is one of several apps on subdomains of dominicfrancis.co.uk.
-     * GA is configured with cookie_domain set to this hostname, so its
-     * cookies never sit on the shared parent domain, and deleting there
-     * could remove a sibling site's cookies.
+     * GA is configured with cookie_domain set to this hostname, which
+     * writes an explicit Domain attribute; a cookie set without one is
+     * host-only. The two are different cookies, so each is expired once.
+     * The parent domain is never named, because deleting there could
+     * remove a sibling site's cookies.
      * @param {string} name Cookie name.
      */
     function deleteCookie(name) {
-        document.cookie = name +
+        var expired = name +
             '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+        document.cookie = expired;
+        document.cookie = expired + '; domain=' + window.location.hostname;
     }
 
     /** Delete Google Analytics cookies (_ga, _ga_<id> and _gid). */
@@ -96,7 +100,16 @@
     /** Inject gtag.js and configure it. Runs at most once per page. */
     function loadAnalytics() {
         var id = document.body.getAttribute('data-ga-id');
-        if (!id || window.craftrAnalyticsLoaded) { return; }
+        if (!id) { return; }
+        if (window.craftrAnalyticsLoaded) {
+            // Accepting again after a reject on this page: undo the
+            // disable rather than leaving analytics off until reload.
+            window['ga-disable-' + id] = false;
+            if (typeof window.gtag === 'function') {
+                window.gtag('consent', 'update', { analytics_storage: 'granted' });
+            }
+            return;
+        }
         window.craftrAnalyticsLoaded = true;
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () { window.dataLayer.push(arguments); };
