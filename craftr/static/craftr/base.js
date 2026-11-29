@@ -162,6 +162,7 @@
         if (!banner) { return; }
 
         var resizeObserver = null;
+        var reservedSpace = null;
 
         /**
          * Keep focused elements clear of the fixed banner.
@@ -175,14 +176,11 @@
          * flush against the banner's edge.
          *
          * Scroll padding cannot help at the very end of the page, where
-         * there is nothing left to scroll past, so the footer links would
-         * stay underneath the banner. On a page that already scrolls, the
-         * same space is added as padding on the root element so it can
-         * scroll far enough to clear them. A page that fits the viewport
-         * gets no padding, otherwise it would gain an empty scroll for
-         * nothing. The space is capped at half the viewport so a banner
-         * that fills a small or heavily zoomed screen cannot leave more
-         * reserved than visible.
+         * there is nothing left to scroll past, so the same space is also
+         * added as bottom padding on body (see the comment inside). The
+         * space is capped at the viewport height less 48px, so a banner
+         * that fills a small or heavily zoomed screen still leaves a strip
+         * where a focused element can show.
          */
         function reserveSpace() {
             var root = document.documentElement;
@@ -194,8 +192,13 @@
                 banner.getBoundingClientRect().top;
             var space = Math.min(
                 Math.ceil(Math.max(covered, 0)) + 16,
-                root.clientHeight / 2
+                Math.max(root.clientHeight - 48, 0)
             );
+            // Skip the write when nothing changed. The padding can add a
+            // scrollbar, which re-wraps the banner and fires the observer
+            // again; an unchanged value stops that loop.
+            if (space === reservedSpace) { return; }
+            reservedSpace = space;
             // The padding goes on body, not html. body is border-box with
             // min-height 100vh, so on a short page the padding sits inside
             // that height: the footer moves up clear of the banner and the
@@ -216,13 +219,18 @@
             window.removeEventListener('resize', reserveSpace);
             document.documentElement.style.scrollPaddingBottom = '';
             document.body.style.paddingBottom = '';
+            reservedSpace = null;
         }
 
         function show() {
             banner.hidden = false;
             reserveSpace();
             if (!resizeObserver && 'ResizeObserver' in window) {
-                resizeObserver = new ResizeObserver(reserveSpace);
+                // Deferred a frame so the layout this changes is not
+                // measured again inside the same observer delivery.
+                resizeObserver = new ResizeObserver(function () {
+                    window.requestAnimationFrame(reserveSpace);
+                });
                 resizeObserver.observe(banner);
             }
             window.addEventListener('resize', reserveSpace);
