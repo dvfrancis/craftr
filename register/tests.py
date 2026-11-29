@@ -214,6 +214,41 @@ class ProfilePhotographReplacementTests(TestCase):
             stale.save()
         self.assertEqual(callbacks, [])
         self.assertTrue(storage.exists(newer))
+        # The stale save must not write the old name back over the row.
+        row = UserProfile.objects.get(pk=profile.pk)
+        self.assertEqual(row.photograph.name, newer)
+        self.assertEqual(row.location, "Elsewhere")
+
+    def test_a_deferred_photograph_is_saved_without_erasing(self):
+        """An .only() instance given a new photo saves and erases nothing."""
+        profile = self._profile()
+        storage, old = profile.photograph.storage, profile.photograph.name
+        partial = UserProfile.objects.only("id", "user").get(pk=profile.pk)
+        partial.photograph = ContentFile(b"fresh", name="fresh.webp")
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            partial.save()
+        self.assertEqual(callbacks, [])
+        self.assertTrue(storage.exists(old))
+        row = UserProfile.objects.get(pk=profile.pk)
+        self.assertTrue(row.photograph.name.endswith(".webp"))
+        self.assertTrue(storage.exists(row.photograph.name))
+
+    def test_refresh_from_db_retracks_the_loaded_name(self):
+        """After a refresh, clearing erases the refreshed file, not X."""
+        profile = self._profile()
+        storage, old = profile.photograph.storage, profile.photograph.name
+        other = UserProfile.objects.get(pk=profile.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            other.photograph.save(
+                "second.webp", ContentFile(b"second"), save=True
+            )
+        second = other.photograph.name
+        self.assertFalse(storage.exists(old))
+        profile.refresh_from_db()
+        profile.photograph = None
+        with self.captureOnCommitCallbacks(execute=True):
+            profile.save()
+        self.assertFalse(storage.exists(second))
 
     def test_a_failed_upload_keeps_the_old_file(self):
         """If the new file cannot be stored, the old one survives."""

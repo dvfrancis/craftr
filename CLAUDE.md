@@ -99,7 +99,7 @@ The workflow then runs `aws ssm send-command --document-name DeployCraftr --inst
 
 ## Conventions
 
-Every module, class, view and non-trivial method carries a Google-style docstring with `Args:`/`Returns:`/`Raises:` sections; match that when adding code. Comments in `settings.py` and the contact view explain *why* a non-obvious choice was made rather than what the line does — preserve that style. User-facing strings are British English (`enrolment`, `Enrol`), matching `LANGUAGE_CODE = 'en-gb'`. Feedback to users goes through `django.contrib.messages` and surfaces as sticker toasts built by `base.js` from `base.html`.
+Every module, class, view and non-trivial method carries a Google-style docstring with `Args:`/`Returns:`/`Raises:` sections; match that when adding code. Comments in `settings.py` and the contact view explain *why* a non-obvious choice was made rather than what the line does — preserve that style. User-facing strings are British English (`enrolment`, `Enrol`), matching `LANGUAGE_CODE = 'en-gb'`. Form validation errors show inline next to the form, tied to the field with `aria-describedby`; all other feedback goes through `django.contrib.messages` and surfaces as sticker toasts built by `base.js` from `base.html`.
 
 Work happens on branches named `feat/`, `fix/`, `chore/`, `ci/` or `docs/` and lands on `main` by pull request; commits use Conventional Commit prefixes. Merging to `main` deploys to production immediately.
 

@@ -8,11 +8,13 @@
 (function () {
     'use strict';
 
+    document.documentElement.classList.remove('no-js');
     document.documentElement.classList.add('js');
 
     var CONSENT_COOKIE = 'craftr_consent';
     var CONSENT_DAYS = 180;
     var TOAST_MS = 6000;
+    var TOAST_ANNOUNCE_MS = 100;
 
     /**
      * Read a cookie by name.
@@ -169,52 +171,82 @@
     }
 
     /**
-     * Add a close button and an auto-dismiss timer to each server toast.
-     * The timer pauses while the toast has hover or keyboard focus and
-     * starts again, in full, when both have gone.
+     * Add a close button, hover and focus pause, and an auto-dismiss
+     * timer to a toast that is already in a live region.
+     * @param {HTMLElement} toast The toast element.
+     */
+    function activateToast(toast) {
+        var timer = null;
+        var hovered = false;
+        var focused = false;
+
+        function start() {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () {
+                dismissToast(toast);
+            }, TOAST_MS);
+        }
+        function update() {
+            if (hovered || focused) {
+                window.clearTimeout(timer);
+            } else {
+                start();
+            }
+        }
+
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'toast__close';
+        close.setAttribute('aria-label', 'Dismiss message');
+        close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+        close.addEventListener('click', function () { dismissToast(toast); });
+        toast.appendChild(close);
+
+        toast.addEventListener('mouseenter', function () {
+            hovered = true; update();
+        });
+        toast.addEventListener('mouseleave', function () {
+            hovered = false; update();
+        });
+        toast.addEventListener('focusin', function () {
+            focused = true; update();
+        });
+        toast.addEventListener('focusout', function () {
+            focused = false; update();
+        });
+        start();
+    }
+
+    /**
+     * Move the server-rendered messages into the live regions.
+     *
+     * The regions are empty on load. Screen readers often ignore text that
+     * was already in a live region when the page arrived, so each message
+     * is inserted a moment later, which they do announce. Errors go to the
+     * assertive role="alert" region, everything else to role="status".
      */
     function initToasts() {
-        document.querySelectorAll('[data-toast]').forEach(function (toast) {
-            var timer = null;
-            var hovered = false;
-            var focused = false;
+        var source = document.getElementById('toast-source');
+        var polite = document.getElementById('toast-region');
+        var assertive = document.getElementById('toast-region-alert');
+        if (!source || !polite || !assertive) { return; }
 
-            function start() {
-                window.clearTimeout(timer);
-                timer = window.setTimeout(function () {
-                    dismissToast(toast);
-                }, TOAST_MS);
-            }
-            function update() {
-                if (hovered || focused) {
-                    window.clearTimeout(timer);
-                } else {
-                    start();
-                }
-            }
+        var items = Array.prototype.slice.call(
+            source.querySelectorAll('[data-toast-source]')
+        );
+        if (!items.length) { return; }
 
-            var close = document.createElement('button');
-            close.type = 'button';
-            close.className = 'toast__close';
-            close.setAttribute('aria-label', 'Dismiss message');
-            close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-            close.addEventListener('click', function () { dismissToast(toast); });
-            toast.appendChild(close);
-
-            toast.addEventListener('mouseenter', function () {
-                hovered = true; update();
+        window.setTimeout(function () {
+            items.forEach(function (item) {
+                var toast = item.cloneNode(true);
+                toast.removeAttribute('data-toast-source');
+                toast.setAttribute('data-toast', '');
+                var isError = toast.classList.contains('toast--error');
+                (isError ? assertive : polite).appendChild(toast);
+                activateToast(toast);
             });
-            toast.addEventListener('mouseleave', function () {
-                hovered = false; update();
-            });
-            toast.addEventListener('focusin', function () {
-                focused = true; update();
-            });
-            toast.addEventListener('focusout', function () {
-                focused = false; update();
-            });
-            start();
-        });
+            source.remove();
+        }, TOAST_ANNOUNCE_MS);
     }
 
     /** Mobile menu: toggle, Escape to close, close on link click. */

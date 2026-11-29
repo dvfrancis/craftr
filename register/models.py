@@ -12,9 +12,11 @@ from storages.utils import clean_name
 
 logger = logging.getLogger(__name__)
 
-# Erasing a photograph needs s3:DeleteObject and s3:DeleteObjectVersion on
-# profiles/, which the IAM stack in infra/media-permissions.yaml grants.
-# Until that stack is applied every erase is denied. Failures are logged,
+# Erasing a photograph needs three IAM actions: s3:DeleteObject and
+# s3:DeleteObjectVersion on profiles/, and s3:ListBucketVersions on the
+# bucket to find every version of the key. The IAM stack in
+# infra/media-permissions.yaml grants all three. Until that stack is
+# applied every erase is denied. Failures are logged,
 # not raised, so the keys that were left behind can be found by searching
 # the logs for photograph_erase_failed.
 
@@ -28,6 +30,30 @@ EXPERIENCE_CHOICES = [
     (INTERMEDIATE, 'Intermediate'),
     (ADVANCED, 'Advanced'),
 ]
+
+
+# Marks a photograph name that was never loaded (a deferred field), which
+# is different from a loaded empty name.
+_UNKNOWN = object()
+
+
+def _track_photograph(instance):
+    """
+    Record the photograph name the instance currently holds as loaded.
+
+    Args:
+        instance (UserProfile): The profile to track.
+
+    Returns:
+        None.
+    """
+    # Read __dict__ directly: a deferred field would otherwise cost a
+    # query on every instantiation. Absent means unknown, not "".
+    if "photograph" not in instance.__dict__:
+        instance._loaded_photograph_name = _UNKNOWN
+        return
+    value = instance.__dict__["photograph"]
+    instance._loaded_photograph_name = getattr(value, "name", value) or ""
 
 
 class UserProfile(models.Model):
@@ -62,6 +88,61 @@ class UserProfile(models.Model):
         blank=True,
         null=True
     )
+
+    def save(self, *args, **kwargs):
+        """
+        Save the profile without rewriting an unchanged photograph.
+
+        A stale instance that never touched the photograph still holds the
+        name it was loaded with. Writing that back would point the row at a
+        file another instance has since replaced and erased, and orphan the
+        replacement. So for an existing row, when this instance's
+        photograph still equals the loaded name, the column is left out of
+        the UPDATE and whatever is stored stays.
+
+        Args:
+            *args: Positional arguments for Model.save().
+            **kwargs: Keyword arguments for Model.save().
+
+        Returns:
+            None.
+        """
+        loaded = getattr(self, "_loaded_photograph_name", _UNKNOWN)
+        if (
+            self.pk is not None
+            and not self._state.adding
+            and kwargs.get("update_fields") is None
+            and not args
+            and loaded is not _UNKNOWN
+            and "photograph" in self.__dict__
+            and (self.photograph.name or "") == loaded
+        ):
+            kwargs["update_fields"] = [
+                field.name
+                for field in self._meta.concrete_fields
+                if not field.primary_key and field.name != "photograph"
+            ]
+        super().save(*args, **kwargs)
+
+    def refresh_from_db(self, using=None, fields=None, **kwargs):
+        """
+        Reload from the database and re-track the photograph name.
+
+        The tracked name has to follow the refreshed value, or a later
+        clear would erase the file the instance used to hold rather than
+        the one it now holds.
+
+        Args:
+            using (str): The database alias, or None for the default.
+            fields (list): Field names to reload, or None for all.
+            **kwargs: Further arguments for Model.refresh_from_db().
+
+        Returns:
+            None.
+        """
+        super().refresh_from_db(using=using, fields=fields, **kwargs)
+        if fields is None or "photograph" in fields:
+            _track_photograph(self)
 
     def clean(self):
         """
@@ -201,10 +282,7 @@ def remember_loaded_photograph(sender, instance, **kwargs):
     Returns:
         None.
     """
-    # Read __dict__ directly: a deferred field would otherwise cost a
-    # query on every instantiation. Absent means unknown, stored as "".
-    value = instance.__dict__.get("photograph")
-    instance._loaded_photograph_name = getattr(value, "name", value) or ""
+    _track_photograph(instance)
 
 
 @receiver(post_save, sender=UserProfile)
@@ -237,9 +315,11 @@ def delete_replaced_photograph(
         return
     if update_fields is not None and "photograph" not in update_fields:
         return
-    loaded = getattr(instance, "_loaded_photograph_name", "")
+    loaded = getattr(instance, "_loaded_photograph_name", _UNKNOWN)
     saved = instance.photograph.name or ""
-    if loaded and loaded != saved:
+    # An unknown loaded name (deferred field) cannot be compared, so
+    # nothing is erased; the saved name is recorded for next time.
+    if loaded is not _UNKNOWN and loaded and loaded != saved:
         _schedule_erase(instance.photograph.storage, loaded)
     instance._loaded_photograph_name = saved
 

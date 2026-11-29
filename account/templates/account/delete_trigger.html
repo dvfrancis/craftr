@@ -1,0 +1,8 @@
+{% if not user.is_superuser %}
+{% comment %}A real form, so deletion works without JavaScript or <dialog>; account.js
+   intercepts the submit to ask for confirmation first.{% endcomment %}
+<form method="post" action="{% url 'delete_account' %}" data-dialog-form="delete-dialog">
+    {% csrf_token %}
+    <button type="submit" class="btn btn--danger" aria-label="Delete user account">Delete Account</button>
+</form>
+{% endif %}

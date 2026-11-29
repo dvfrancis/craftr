@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" class="no-js">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,12 +43,20 @@
         </nav>
     </header>
 
-    <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="false">
-        {% for message in messages %}
-        <div class="toast toast--{% if message.level_tag == 'error' %}error{% elif message.level_tag == 'warning' %}warning{% elif message.level_tag == 'success' %}success{% else %}info{% endif %}"{% if message.level_tag == 'error' %} role="alert"{% endif %} data-toast>
-            <span class="toast__text">{{ message }}</span>
-        </div>
-        {% endfor %}
+    {% comment %}The live regions render empty and base.js moves each message into one
+       after load, because screen readers often skip content that was already
+       in a live region when the page arrived. The list is the data source,
+       and also what visitors without JavaScript read, since .js hides it.{% endcomment %}
+    <div class="toast-region">
+        <ul class="toast-source" id="toast-source">
+            {% for message in messages %}
+            <li class="toast toast--{% if message.level_tag == 'error' %}error{% elif message.level_tag == 'warning' %}warning{% elif message.level_tag == 'success' %}success{% else %}info{% endif %}" data-toast-source>
+                <span class="toast__text">{{ message }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="toast-live" id="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+        <div class="toast-live" id="toast-region-alert" role="alert" aria-atomic="false"></div>
     </div>
 
     <main id="main">

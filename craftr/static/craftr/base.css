@@ -643,6 +643,19 @@ a.die { color: var(--on-vinyl); }
     justify-items: end;
     pointer-events: none;
 }
+.toast-live, .toast-source {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: end;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.toast-live:empty { display: none; }
+/* Without JavaScript the source list is the only copy of the messages, so
+   it stays visible; base.js moves them into the live regions otherwise. */
+.js .toast-source { display: none; }
 .toast {
     --vinyl: var(--cobalt);
     --on-vinyl: var(--white);

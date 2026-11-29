@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from details.models import Enrolment, EventClass
 from diary.models import EventDay
+from register.models import UserProfile
 
 
 class UserDetailsViewTests(TestCase):
@@ -46,6 +47,17 @@ class UserDetailsViewTests(TestCase):
             instructor="Ada",
             instructor_bio="b",
         )
+
+    def test_delete_control_shows_for_a_user_without_a_profile(self):
+        """A missing profile row must not hide the delete control."""
+        # A queryset delete avoids saving the user, which would make the
+        # post_save signal recreate the profile.
+        UserProfile.objects.filter(user=self.user).delete()
+        self.client.force_login(User.objects.get(pk=self.user.pk))
+        response = self.client.get(reverse("account"))
+        self.assertContains(response, 'action="%s"' % reverse(
+            "delete_account"))
+        self.assertContains(response, 'id="delete-dialog"')
 
     def test_requires_login(self):
         """The account page is not public."""

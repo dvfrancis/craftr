@@ -70,9 +70,7 @@
                         {% csrf_token %}
                         <button type="submit" class="btn btn--sun">Logout</button>
                     </form>
-                    {% if not user.is_superuser %}
-                    <button type="button" class="btn btn--danger" data-dialog-open="delete-dialog" aria-label="Delete user account">Delete Account</button>
-                    {% endif %}
+                    {% include 'account/delete_trigger.html' %}
                 </div>
             </div>
             {% else %}
@@ -84,6 +82,7 @@
                         {% csrf_token %}
                         <button type="submit" class="btn btn--sun">Logout</button>
                     </form>
+                    {% include 'account/delete_trigger.html' %}
                 </div>
             </div>
             {% endif %}
@@ -116,7 +115,7 @@
         </section>
     </div>
 
-    {% if user.profile and not user.is_superuser %}
+    {% if not user.is_superuser %}
     <dialog id="delete-dialog" class="confirm" aria-labelledby="delete-title" aria-describedby="delete-text">
         <form method="POST" action="{% url 'delete_account' %}" class="confirm__form">
             {% csrf_token %}

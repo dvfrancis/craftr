@@ -1,16 +1,23 @@
-/* Account page: drives the native <dialog> used to confirm account deletion.
-   Without this script the Delete Account button does nothing, which is the
-   safe failure for a destructive action. */
+/* Account page: asks for confirmation before an account is deleted.
+   The Delete Account control is a real form, so without this script (or
+   without <dialog> support) it submits straight away. That is deliberate:
+   a visitor who cannot see the dialog must still be able to exercise the
+   right to erase their account. The view needs no confirmation field. */
 (function () {
     'use strict';
 
-    document.querySelectorAll('[data-dialog-open]').forEach(function (trigger) {
-        var dialog = document.getElementById(trigger.getAttribute('data-dialog-open'));
+    if (typeof HTMLDialogElement !== 'function') {
+        return;
+    }
+
+    document.querySelectorAll('[data-dialog-form]').forEach(function (form) {
+        var dialog = document.getElementById(form.getAttribute('data-dialog-form'));
         if (!dialog || typeof dialog.showModal !== 'function') {
             return;
         }
 
-        trigger.addEventListener('click', function () {
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
             dialog.showModal();
         });
 
