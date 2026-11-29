@@ -43,11 +43,11 @@
         <ul class="grid-sheet day__classes">
             {% for class in day.event_day.all|dictsort:"start_time" %}
             <li class="sticker {% cycle 'tilt-1' 'tilt-2' 'tilt-3' 'tilt-4' 'tilt-5' 'tilt-6' as tilt silent %}{{ tilt }}">
-                <a href="{% url 'details' class.id %}" class="die die--rect class-card {{ dayvinyl }}" aria-label="View details for {{ class.class_title }}">
+                <a href="{% url 'details' class.id %}" class="die die--rect class-card {{ dayvinyl }}">
                     {% comment %} Unguarded before #112, which was a latent 500:
                        .url raises ValueError on an empty image. Every
                        class happened to have one, so it never fired. {% endcomment %}
-                    <img src="{% if class.class_image %}{{ class.class_image.url }}{% else %}{{ class_placeholder }}{% endif %}" alt="{{ class.class_title }}" width="360" height="240" loading="lazy">
+                    <img src="{% if class.class_image %}{{ class.class_image.url }}{% else %}{{ class_placeholder }}{% endif %}" alt="" width="360" height="240" loading="lazy">
                     <div class="class-card__body">
                         <h3 class="class-card__title">{{ class.class_title }}</h3>
                         <ul class="class-card__badges">

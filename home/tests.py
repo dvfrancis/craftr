@@ -1,5 +1,7 @@
 """Tests for the landing page."""
 
+import re
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -29,6 +31,30 @@ class HomePageTests(TestCase):
         """The page's main call to action points at the class list."""
         response = self.client.get(reverse("home"))
         self.assertContains(response, reverse("diary"))
+
+    def test_cards_have_no_label_overriding_their_heading(self):
+        """
+        Featured class links are named by their visible heading (#141).
+
+        The generic "View first featured class" labels did not contain the
+        heading text, which fails WCAG 2.5.3, and the card images repeated
+        the heading as alt text, which axe reports as redundant.
+        """
+        content = self.client.get(reverse("home")).content.decode()
+        self.assertNotIn("featured class", content)
+        self.assertNotIn('alt="Cricut Machine basics"', content)
+
+    def test_featured_card_images_are_decorative(self):
+        """Every image inside a featured card link has an empty alt."""
+        content = self.client.get(reverse("home")).content.decode()
+        cards = re.findall(
+            r'<a class="die [^"]*"[^>]*>(.*?)</a>', content, re.S)
+        self.assertEqual(len(cards), 6)
+        for card in cards:
+            images = re.findall(r"<img\b[^>]*>", card)
+            self.assertTrue(images)
+            for image in images:
+                self.assertIn('alt=""', image)
 
 
 class FoundationTests(TestCase):
@@ -76,3 +102,20 @@ class PrivacyPolicyTests(TestCase):
         self.assertIn("29 November 2026", content)
         self.assertIn("ico.org.uk", content)
         self.assertIn("data-consent-open", content)
+
+    def test_cookie_landmarks_have_distinct_names(self):
+        """
+        The banner is "Cookie consent"; the policy section stays "Cookies".
+
+        Both are labelled regions, so two named "Cookies" fail axe's
+        landmark-unique rule (#141).
+        """
+        content = self.client.get(reverse("privacy")).content.decode()
+        section = re.search(r'<section[^>]*\bid="cookies"[^>]*>', content)
+        banner = re.search(r'<[a-z]+[^>]*\bid="consent-banner"[^>]*>',
+                           content)
+        self.assertIsNotNone(section)
+        self.assertIsNotNone(banner)
+        self.assertIn('aria-labelledby="cookies-title"', section.group(0))
+        self.assertIn('aria-label="Cookie consent"', banner.group(0))
+        self.assertNotIn('aria-labelledby="consent-title"', content)

@@ -1,6 +1,7 @@
 """Tests for the account page and its enrolment listing."""
 
 import datetime
+import re
 
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
@@ -66,6 +67,22 @@ class UserDetailsViewTests(TestCase):
         self.assertContains(response, 'action="%s"' % reverse(
             "delete_account"))
         self.assertContains(response, 'id="delete-dialog"')
+
+    def test_delete_buttons_have_no_overriding_label(self):
+        """
+        "Delete Account" is named by its visible text (#141).
+
+        The old aria-label "Delete user account" did not contain it, which
+        fails WCAG 2.5.3 (Label in Name).
+        """
+        content = self.client.get(reverse("account")).content.decode()
+        buttons = re.findall(
+            r"<button([^>]*)>\s*Delete Account\s*</button>", content)
+        # The trigger and the dialog's confirm button.
+        self.assertEqual(len(buttons), 2)
+        for attributes in buttons:
+            self.assertNotIn("aria-label", attributes)
+        self.assertNotIn("Delete user account", content)
 
     def test_requires_login(self):
         """The account page is not public."""

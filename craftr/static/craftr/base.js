@@ -161,8 +161,79 @@
         var banner = document.getElementById('consent-banner');
         if (!banner) { return; }
 
+        var resizeObserver = null;
+        var reservedSpace = null;
+
+        /**
+         * Keep focused elements clear of the fixed banner.
+         *
+         * The banner is position: fixed, so the browser does not know it
+         * hides the bottom of the viewport. scroll-padding-bottom makes
+         * focus-driven scrolling stop short of it, which is what WCAG
+         * 2.4.11 (Focus Not Obscured) asks for. It is set from the live
+         * height because the banner wraps at narrow widths and when text
+         * is enlarged. The extra 16px is a gap so the focus ring is not
+         * flush against the banner's edge.
+         *
+         * Scroll padding cannot help at the very end of the page, where
+         * there is nothing left to scroll past, so the same space is also
+         * added as bottom padding on body (see the comment inside). The
+         * space is capped at the viewport height less 48px, so a banner
+         * that fills a small or heavily zoomed screen still leaves a strip
+         * where a focused element can show.
+         */
+        function reserveSpace() {
+            var root = document.documentElement;
+            // Measured from the banner's top edge to the bottom of the
+            // viewport rather than its height alone, because the banner
+            // floats a little above the bottom edge and that gap is also
+            // covered ground.
+            var covered = root.clientHeight -
+                banner.getBoundingClientRect().top;
+            var space = Math.min(
+                Math.ceil(Math.max(covered, 0)) + 16,
+                Math.max(root.clientHeight - 48, 0)
+            );
+            // Skip the write when nothing changed. The padding can add a
+            // scrollbar, which re-wraps the banner and fires the observer
+            // again; an unchanged value stops that loop.
+            if (space === reservedSpace) { return; }
+            reservedSpace = space;
+            // The padding goes on body, not html. body is border-box with
+            // min-height 100vh, so on a short page the padding sits inside
+            // that height: the footer moves up clear of the banner and the
+            // page still does not scroll. On a long page it adds room at
+            // the end, so the last links can scroll clear. Either way the
+            // decision never depends on the page height, which changes as
+            // fonts load and FAQ answers open.
+            root.style.scrollPaddingBottom = space + 'px';
+            document.body.style.paddingBottom = space + 'px';
+        }
+
+        /** Stop reserving space once the banner is gone. */
+        function releaseSpace() {
+            if (resizeObserver) {
+                resizeObserver.disconnect();
+                resizeObserver = null;
+            }
+            window.removeEventListener('resize', reserveSpace);
+            document.documentElement.style.scrollPaddingBottom = '';
+            document.body.style.paddingBottom = '';
+            reservedSpace = null;
+        }
+
         function show() {
             banner.hidden = false;
+            reserveSpace();
+            if (!resizeObserver && 'ResizeObserver' in window) {
+                // Deferred a frame so the layout this changes is not
+                // measured again inside the same observer delivery.
+                resizeObserver = new ResizeObserver(function () {
+                    window.requestAnimationFrame(reserveSpace);
+                });
+                resizeObserver.observe(banner);
+            }
+            window.addEventListener('resize', reserveSpace);
             var first = banner.querySelector('[data-consent]');
             if (first && getCookie(CONSENT_COOKIE)) { first.focus(); }
         }
@@ -174,6 +245,7 @@
             setCookie(CONSENT_COOKIE, value, CONSENT_DAYS);
             var hadFocus = banner.contains(document.activeElement);
             banner.hidden = true;
+            releaseSpace();
             // The chosen button just vanished with the banner. Send focus
             // to main so keyboard and screen reader users keep their place
             // (the footer "Cookie settings" button reopens the banner).

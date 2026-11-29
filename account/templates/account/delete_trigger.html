@@ -3,6 +3,6 @@
    intercepts the submit to ask for confirmation first.{% endcomment %}
 <form method="post" action="{% url 'delete_account' %}" data-dialog-form="delete-dialog">
     {% csrf_token %}
-    <button type="submit" class="btn btn--danger" aria-label="Delete user account">Delete Account</button>
+    <button type="submit" class="btn btn--danger">Delete Account</button>
 </form>
 {% endif %}
