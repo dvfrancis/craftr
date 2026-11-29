@@ -95,6 +95,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'craftr.middleware.SecurityHeadersMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -314,3 +315,66 @@ LOGGING = {
         },
     },
 }
+
+# Issue #145. nginx terminates TLS and sends X-Forwarded-Proto to Gunicorn
+# (checked in /etc/nginx/conf.d/craftr.conf), so request.is_secure() can
+# trust this header. The deploy smoke test sends it too, so the redirect
+# below does not fail the smoke test. Without the header, SecurityMiddleware
+# would never send HSTS, because it only does so on secure requests.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+# Start at one hour so a mistake expires quickly. Raise it to 31536000 (one
+# year) through the environment after a week with no problems. No preload
+# and no subdomains: other sites use subdomains of dominicfrancis.co.uk.
+# check --deploy warns about both (W005, W021); they stay off on purpose.
+SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
+# An empty value falls back to the default. Anything else that is not a
+# whole number stops start-up with a message that names the variable,
+# rather than a bare ValueError traceback in the deploy log.
+try:
+    SECURE_HSTS_SECONDS = 0 if DEBUG else int(
+        os.environ.get('SECURE_HSTS_SECONDS', '').strip() or '3600'
+    )
+except ValueError:
+    raise ImproperlyConfigured(
+        "SECURE_HSTS_SECONDS must be a whole number of seconds"
+    )
+
+# Sent by craftr.middleware.SecurityHeadersMiddleware. Google Analytics
+# (issue #139) loads gtag.js from googletagmanager.com and sends hits to the
+# google-analytics.com and analytics.google.com hosts, so all three appear.
+# With Google Signals on, it also sends to g.doubleclick.net and to a
+# Google search domain. www.google.com and www.google.co.uk are allowed;
+# visitors routed to another country's domain would lose those hits once
+# the policy is enforced, so check the console before enforcing it.
+# Remove the two Google Fonts hosts when the fonts are self-hosted (#146).
+CONTENT_SECURITY_POLICY = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' https://www.googletagmanager.com",
+    "style-src 'self' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https://{} https://*.google-analytics.com "
+    "https://*.analytics.google.com https://*.googletagmanager.com "
+    "https://*.g.doubleclick.net https://www.google.com "
+    "https://www.google.co.uk".format(AWS_S3_CUSTOM_DOMAIN),
+    "connect-src 'self' https://*.google-analytics.com "
+    "https://*.analytics.google.com https://*.googletagmanager.com "
+    "https://*.g.doubleclick.net https://www.google.com "
+    "https://www.google.co.uk",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+# Report-only until the browser console shows no violations on every page.
+# The policy has no report endpoint, so check by hand: every public page,
+# the 404 page, /admin/ while logged in, and a page after accepting
+# analytics. Then set CSP_REPORT_ONLY=False in the environment to enforce
+# it. Only false, 0 or no (any case) enforce; a typo stays report-only.
+_csp_mode = os.environ.get('CSP_REPORT_ONLY', 'True').strip().lower()
+CSP_REPORT_ONLY = _csp_mode not in ('false', '0', 'no')
+PERMISSIONS_POLICY = (
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+)

@@ -12,11 +12,11 @@ Craftr is a Django 5.2 site for a fictional three-day digital-crafting event. Vi
 pip3 install -r requirements.txt
 python3 manage.py migrate
 python3 manage.py createsuperuser
-python3 manage.py runserver          # admin at /admin
+DEBUG=True python3 manage.py runserver   # admin at /admin
 python3 manage.py makemigrations     # after any models.py change
 ```
 
-There is **no virtualenv, no `.env`, and no local database** checked in. Build the virtualenv with `python3.12`: `psycopg2-binary==2.9.10` has no wheel for 3.14 and will not build without the PostgreSQL headers, so `pip install -r requirements.txt` fails on a machine whose `python3` is 3.14. Both `manage.py` and `runserver` need `DATABASE_URL` and `SECRET_KEY` set before they will start (see Configuration).
+There is **no virtualenv, no `.env`, and no local database** checked in. Build the virtualenv with `python3.12`: `psycopg2-binary==2.9.10` has no wheel for 3.14 and will not build without the PostgreSQL headers, so `pip install -r requirements.txt` fails on a machine whose `python3` is 3.14. Both `manage.py` and `runserver` need `DATABASE_URL` and `SECRET_KEY` set before they will start (see Configuration). Local `runserver` also needs `DEBUG=True`: with `DEBUG` false, every request is redirected to https and the cookies are marked `Secure`, so nothing works over plain http.
 
 ### Tests
 
@@ -24,9 +24,9 @@ There is **no virtualenv, no `.env`, and no local database** checked in. Build t
 python3 manage.py test --settings=craftr.test_settings
 ```
 
-Tests span all eight apps; the runner reports the count. **The `--settings` flag is not optional.** `craftr/test_settings.py` does three things the suite cannot run without: it defaults `SECRET_KEY` and `DATABASE_URL` so no environment is needed, it swaps the staticfiles backend, and it points default file storage at memory.
+Tests span all eight apps; the runner reports the count. **The `--settings` flag is not optional.** `craftr/test_settings.py` does five things the suite cannot run without: it defaults `SECRET_KEY` and `DATABASE_URL` so no environment is needed, it swaps the staticfiles backend, it points default file storage at memory, it turns off `SECURE_SSL_REDIRECT`, and it pins the security settings to their production values.
 
-That middle one matters. Production uses `CompressedManifestStaticFilesStorage`, which resolves every `{% static %}` tag through `staticfiles.json`. Tests never run `collectstatic`, so without the override every test that renders a template dies with `Missing staticfiles manifest entry`.
+The staticfiles swap matters. Production uses `CompressedManifestStaticFilesStorage`, which resolves every `{% static %}` tag through `staticfiles.json`. Tests never run `collectstatic`, so without the override every test that renders a template dies with `Missing staticfiles manifest entry`.
 
 The `ssl_require` flag in `DATABASES` is conditional on the URL scheme for the same reason: SQLite's driver rejects `sslmode`, so a hardcoded `True` made any local test database impossible. Production still gets `sslmode: require`, since its URL is `postgres://`.
 
@@ -57,6 +57,8 @@ The data flow is `EventDay → EventClass → Enrolment`. `details.enrol` is the
 
 Error pages are wired project-wide via `handler404`/`handler500` in `craftr/urls.py`, pointing at `craftr/views.py`. Django only reads those names from the root URLconf; the eight per-app copies that used to shadow them were inert and were removed in issue #109.
 
+Security headers (issue #145): `SecurityMiddleware` sends HSTS only on secure requests, so it relies on `SECURE_PROXY_SSL_HEADER` and the `X-Forwarded-Proto` header that nginx sets. The deploy smoke test sends that header as well, which is why `SECURE_SSL_REDIRECT` does not fail it. `craftr/middleware.py` adds the Content Security Policy and the Permissions Policy from settings, because Django 5.2 has no setting for either. Any new external host (a script, font, image or analytics endpoint) must be added to `CONTENT_SECURITY_POLICY`, and inline `<script>` or `style=""` attributes will be blocked once the policy is enforced. `craftr/test_settings.py` turns `SECURE_SSL_REDIRECT` off, because the test client sends plain http.
+
 Page CSS lives in `craftr/static/craftr/css/<page>.css` and is loaded through `{% block extra_css %}`; `base.css` holds the shared design system. Google Analytics is never in the HTML: `base.js` injects it only after the `craftr_consent` cookie is `granted`.
 
 ### Reverse-accessor naming
@@ -74,6 +76,8 @@ Everything comes from the environment. `settings.py` calls `load_dotenv()` only 
 | `DEBUG` | String comparison against `'True'`; anything else is false. |
 | `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Comma-separated. Defaults preserve the old hardcoded Railway/Vercel values so unset behaves as before. |
 | `SITE_URL` | Origin for canonical links, Open Graph URLs and JSON-LD. Defaults to `https://craftr.dominicfrancis.co.uk`. The `Host` header is never used for these, so an alias cannot declare itself canonical. |
+| `SECURE_HSTS_SECONDS` | HSTS max-age when `DEBUG` is false. Defaults to `3600`. Raise it to `31536000` after a week with no problems. |
+| `CSP_REPORT_ONLY` | Anything except `false`, `0` or `no` (the default is `True`) sends `Content-Security-Policy-Report-Only`. Set `False` to enforce the policy once the browser console shows no violations. |
 | `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_REGION_NAME`, `AWS_S3_CUSTOM_DOMAIN` | All default to the production values, so unset works. No AWS credentials are read: boto3 uses the EC2 instance role. |
 
 `DEBUG` also selects the email backend: console when true, `django_ses.SESBackend` (region `eu-west-2`) when false. SES needs no credentials in the app — django-ses uses boto3, which picks up the EC2 instance role. `AWS_SES_AUTO_THROTTLE` is deliberately `None` because django-ses's throttling calls `ses:GetSendQuota`, which cannot be scoped to a resource.
