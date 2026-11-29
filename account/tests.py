@@ -167,3 +167,26 @@ class UpdateProfilePreviewTests(TestCase):
             f'<img src="{saved_url}" alt="Current profile photo"',
         )
         self.assertNotContains(response, "new.gif")
+
+
+class LogoutTests(TestCase):
+    """Logout changes state, so it accepts POST only."""
+
+    def setUp(self):
+        """Log a user in."""
+        self.user = User.objects.create_user("leaver", password="pw")
+        self.client.force_login(self.user)
+
+    def test_get_is_refused_and_the_user_stays_logged_in(self):
+        """A link or image cannot log a visitor out."""
+        response = self.client.get(reverse("logout"))
+        self.assertEqual(response.status_code, 405)
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_post_logs_out(self):
+        """The account page's form logs the visitor out."""
+        response = self.client.post(reverse("logout"))
+        self.assertRedirects(
+            response, reverse("login"), fetch_redirect_response=False
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)

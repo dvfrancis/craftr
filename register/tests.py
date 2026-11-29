@@ -7,7 +7,7 @@ from unittest import mock
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
@@ -422,7 +422,7 @@ class EraseOrphanPhotographsTests(TestCase):
         """An upload that may still be committing is left alone."""
         storage, kept, orphan = self._setup()
         out = StringIO()
-        call_command("erase_orphan_photographs", stdout=out)
+        call_command("erase_orphan_photographs", "--erase", stdout=out)
         self.assertTrue(storage.exists(orphan))
         self.assertTrue(storage.exists(kept))
         self.assertIn("Erased 0 orphaned", out.getvalue())
@@ -430,15 +430,26 @@ class EraseOrphanPhotographsTests(TestCase):
     def test_an_empty_storage_is_a_no_op(self):
         """A missing profiles folder is not an error."""
         out = StringIO()
-        call_command("erase_orphan_photographs", "--dry-run", stdout=out)
+        call_command("erase_orphan_photographs", stdout=out)
         self.assertIn("Would erase 0 orphaned photograph(s).", out.getvalue())
 
-    def test_the_orphan_is_deleted_and_the_referenced_file_kept(self):
-        """Only the unreferenced file goes."""
+    def test_the_default_only_lists(self):
+        """Without --erase an old orphan is listed and left in place."""
         storage, kept, orphan = self._setup()
         out = StringIO()
         with self._later():
             call_command("erase_orphan_photographs", stdout=out)
+        self.assertTrue(storage.exists(orphan))
+        self.assertTrue(storage.exists(kept))
+        self.assertIn(orphan, out.getvalue())
+        self.assertIn("Would erase 1", out.getvalue())
+
+    def test_erase_deletes_the_orphan_and_keeps_the_referenced_file(self):
+        """Only the unreferenced file goes."""
+        storage, kept, orphan = self._setup()
+        out = StringIO()
+        with self._later():
+            call_command("erase_orphan_photographs", "--erase", stdout=out)
         self.assertFalse(storage.exists(orphan))
         self.assertTrue(storage.exists(kept))
         self.assertIn("Erased 1 orphaned", out.getvalue())
@@ -451,24 +462,21 @@ class EraseOrphanPhotographsTests(TestCase):
         )
         out = StringIO()
         with self._later():
-            call_command("erase_orphan_photographs", stdout=out)
+            call_command("erase_orphan_photographs", "--erase", stdout=out)
         self.assertFalse(storage.exists(nested))
         self.assertFalse(storage.exists(orphan))
         self.assertTrue(storage.exists(kept))
         self.assertIn("Erased 2 orphaned", out.getvalue())
 
-    def test_a_dry_run_deletes_nothing(self):
-        """--dry-run lists the orphan and leaves it in place."""
-        storage, kept, orphan = self._setup()
-        out = StringIO()
+    def test_erase_refuses_when_no_photograph_is_referenced(self):
+        """An empty reference set looks like the wrong database."""
+        storage = UserProfile._meta.get_field("photograph").storage
+        orphan = storage.save("profiles/orphan.webp", ContentFile(b"o"))
         with self._later():
-            call_command(
-                "erase_orphan_photographs", "--dry-run", stdout=out
-            )
+            with self.assertRaises(CommandError) as raised:
+                call_command("erase_orphan_photographs", "--erase")
+        self.assertIn("wrong database", str(raised.exception))
         self.assertTrue(storage.exists(orphan))
-        self.assertTrue(storage.exists(kept))
-        self.assertIn(orphan, out.getvalue())
-        self.assertIn("Would erase 1", out.getvalue())
 
 
 class EraseFileTests(TestCase):
@@ -581,3 +589,16 @@ class RegisterNextRedirectTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context["messages"]), [])
+
+
+class UpdateProfileWithoutProfileTests(TestCase):
+    """A user whose profile row was deleted can still open the page."""
+
+    def test_missing_profile_is_recreated_not_a_500(self):
+        """The admin allows deleting a profile; the page must survive."""
+        user = User.objects.create_user("orphan", password="pw")
+        self.client.force_login(user)
+        UserProfile.objects.filter(user=user).delete()
+        response = self.client.get(reverse("update_profile"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(UserProfile.objects.filter(user=user).exists())

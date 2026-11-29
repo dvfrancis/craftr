@@ -138,6 +138,24 @@
         document.head.appendChild(script);
     }
 
+    /**
+     * Move focus to the main landmark.
+     *
+     * Used when the element that held focus (the consent banner's button,
+     * a toast's close button) is hidden or removed, which would otherwise
+     * drop focus to the top of the document. The tabindex is set here
+     * rather than in the HTML so main is not a tab stop; -1 makes it
+     * focusable by script only.
+     */
+    function focusMain() {
+        var main = document.getElementById('main');
+        if (!main) { return; }
+        if (!main.hasAttribute('tabindex')) {
+            main.setAttribute('tabindex', '-1');
+        }
+        main.focus({ preventScroll: true });
+    }
+
     /** Wire the consent banner, the footer reopen button and analytics. */
     function initConsent() {
         var banner = document.getElementById('consent-banner');
@@ -154,7 +172,12 @@
             if (!choice) { return; }
             var value = choice.getAttribute('data-consent');
             setCookie(CONSENT_COOKIE, value, CONSENT_DAYS);
+            var hadFocus = banner.contains(document.activeElement);
             banner.hidden = true;
+            // The chosen button just vanished with the banner. Send focus
+            // to main so keyboard and screen reader users keep their place
+            // (the footer "Cookie settings" button reopens the banner).
+            if (hadFocus) { focusMain(); }
             if (value === 'granted') {
                 loadAnalytics();
             } else {
@@ -182,6 +205,7 @@
      * @param {HTMLElement} announcement Its text copy in a live region.
      */
     function dismissToast(toast, announcement) {
+        if (toast.contains(document.activeElement)) { focusMain(); }
         toast.classList.add('is-leaving');
         window.setTimeout(function () {
             toast.remove();
@@ -220,6 +244,9 @@
         close.setAttribute('aria-label', 'Dismiss message');
         close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
         close.addEventListener('click', function () {
+            // Stop the auto-dismiss timer so it cannot fire on a toast
+            // that is already leaving.
+            window.clearTimeout(timer);
             dismissToast(toast, announcement);
         });
         toast.appendChild(close);

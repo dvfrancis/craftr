@@ -95,7 +95,7 @@ The privacy policy promises contact messages are deleted after 12 months: `pytho
 
 `STATIC_ROOT` is reproducible. `STATICFILES_DIRS` now points at `craftr/static`, and the deploy runs `collectstatic`, so **editing `craftr/static/craftr/base.css` or `base.js` is enough**; the copy under `staticfiles/` is regenerated on deploy and does not need editing by hand. (Before August 2026 it did, because `STATICFILES_DIRS` pointed at a `BASE_DIR/'static'` that has never existed and the project package `craftr` is not in `INSTALLED_APPS`, so `AppDirectoriesFinder` never reached it either.)
 
-**Static storage uses WhiteNoise's manifest backend.** `STORAGES` in `settings.py` sets `CompressedManifestStaticFilesStorage`, which resolves every `{% static %}` tag through `staticfiles.json` and raises `ValueError` on a miss. A deploy that skipped `collectstatic` would therefore take the whole site down rather than one page. The deploy script does run it, and the 27 `{% static %}` references across all templates all resolve under `craftr/static/craftr/`, which is why the trade was judged acceptable in issue #111. There were three when that judgement was made; the decorative images from #112 and the per-page CSS and JS from #97 account for the rest. It is still the reason `craftr/test_settings.py` has to swap the backend out: tests never run `collectstatic`, so every template render would otherwise fail.
+**Static storage uses WhiteNoise's manifest backend.** `STORAGES` in `settings.py` sets `CompressedManifestStaticFilesStorage`, which resolves every `{% static %}` tag through `staticfiles.json` and raises `ValueError` on a miss. A deploy that skipped `collectstatic` would therefore take the whole site down rather than one page. The deploy script does run it, and the 28 `{% static %}` references across all templates all resolve under `craftr/static/craftr/`, which is why the trade was judged acceptable in issue #111. There were three when that judgement was made; the decorative images from #112 and the per-page CSS and JS from #97 account for the rest. It is still the reason `craftr/test_settings.py` has to swap the backend out: tests never run `collectstatic`, so every template render would otherwise fail.
 
 **`requirements.txt` holds 16 pins and no more.** It carried 43 until issue #107, including `django-allauth`, `django-ckeditor`, `crispy-forms`, `django-star-ratings`, `stripe` and `django-countries`, none of which the code ever used. Bootstrap and Font Awesome were removed in issue #97, so no front-end framework is loaded from a CDN. The only external assets are the Gabarito and Figtree fonts from Google Fonts.
 
@@ -139,11 +139,14 @@ The bucket policy is in that same file for the same reason. S3 allows one
 policy document per bucket, so `infra/media-cdn.yaml` here declares none;
 adding a distribution means editing the other repository.
 
-`python3 manage.py erase_orphan_photographs` (with `--dry-run` to preview)
-erases every object under `profiles/` that no `UserProfile` references, which
+`python3 manage.py erase_orphan_photographs` lists, and with `--erase`
+erases, every object under `profiles/` that no `UserProfile` references, which
 covers photographs orphaned before erasure existed and erasures that failed.
-It needs the IAM stack applied (it lists versions); run it once after deploy
-and again after any `photograph_erase_failed` log line.
+It needs the IAM stack applied (it lists versions). Run it first without
+`--erase` to list, then with `--erase`, on the production box only: it
+refuses to erase when no profile references a photograph, because that means
+every file would look orphaned, which is the sign of the wrong database. Run
+it once after deploy and again after any `photograph_erase_failed` log line.
 
 The folder holds only genuinely uploaded content. Decorative images (page
 backgrounds, the six landing-page photographs, the logo, and the three

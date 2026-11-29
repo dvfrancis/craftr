@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.contrib.auth import login
+from .models import UserProfile
 from .forms import UserRegistrationForm, UserProfileForm, UserUpdateForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -83,7 +84,9 @@ def register_user(request):
 @login_required
 def update_profile(request):
     user = request.user
-    profile = request.user.profile  # Get the user's profile
+    # get_or_create, not request.user.profile: the admin can delete a
+    # profile row, and the reverse accessor would then raise a 500.
+    profile, _ = UserProfile.objects.get_or_create(user=user)
 
     if request.method == "POST":
         user_form = UserUpdateForm(request.POST, instance=user)

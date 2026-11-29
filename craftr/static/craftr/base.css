@@ -73,7 +73,7 @@
  *   .site-footer        Dark footer with link row and Cookie settings button.
  *   .toast-region .toast .toast--success/--error/--warning/--info
  *                       Sticker toasts created from Django messages (base.js).
- *   .consent            Cookie consent banner; hidden unless .is-visible.
+ *   .consent            Cookie consent banner; toggled with the hidden attribute.
  *   .link-button        A <button> that looks like an inline link.
  *   a:not([class])      Plain links get an underline and cobalt colour.
  */
@@ -373,6 +373,22 @@ a.wordmark { color: var(--white); }
     filter: var(--shadow-lift);
 }
 .js .site-nav:not(.is-open) { display: none; }
+
+/* Without JavaScript the Menu button does nothing, so hide it and show the
+   links as a plain list in normal flow, wrapping under the wordmark rather
+   than floating over the page. */
+.no-js .menu-button { display: none; }
+.no-js .site-header { flex-wrap: wrap; }
+.no-js .site-nav {
+    position: static;
+    flex: 1 1 100%;
+    padding: 0.5rem;
+    filter: none;
+    background: var(--white);
+    border: 3px solid var(--ink);
+}
+.no-js .site-nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.no-js .site-nav .nav-account { margin-top: 0; }
 
 .site-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
 
@@ -764,6 +780,8 @@ a.die { color: var(--on-vinyl); }
     .site-nav { position: static; background: none; padding: 0; filter: none; }
     .site-nav ul { display: flex; align-items: center; gap: 0.35rem; }
     .site-nav a { min-height: 44px; padding: 0.4rem 1.15rem; }
+    .no-js .site-nav { flex: 0 1 auto; background: none; border: 0; padding: 0; }
+    .no-js .site-nav ul { flex-wrap: nowrap; }
     .site-nav .nav-account { margin: 0 0 0 0.75rem; border: 4px solid var(--white); filter: var(--shadow); }
 
     .die h3 { font-size: 1.45rem; }

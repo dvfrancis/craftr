@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from storages.backends.s3 import S3Storage
 from storages.utils import clean_name
@@ -24,12 +24,13 @@ class Command(BaseCommand):
     failed (logged as photograph_erase_failed), are still in the bucket.
     Running this finds them by listing the profiles/ prefix and erases
     every version of each. Objects under an hour old are skipped, as their
-    upload may not have committed yet. It is safe to repeat.
+    upload may not have committed yet. It lists only by default; erasing
+    needs --erase. It is safe to repeat.
     """
 
     help = (
-        "Erase every stored profile photograph that no profile references "
-        "(use --dry-run to list them only)."
+        "List stored profile photographs that no profile references; "
+        "add --erase to erase them."
     )
 
     def add_arguments(self, parser):
@@ -43,9 +44,9 @@ class Command(BaseCommand):
             None.
         """
         parser.add_argument(
-            "--dry-run",
+            "--erase",
             action="store_true",
-            help="Print the orphaned keys without erasing them.",
+            help="Erase the orphaned photographs. Without it, only list.",
         )
 
     def _stored_names(self, storage):
@@ -103,10 +104,14 @@ class Command(BaseCommand):
 
         Args:
             *args: Unused positional arguments.
-            **options: Parsed options, including dry_run.
+            **options: Parsed options, including erase.
 
         Returns:
             None.
+
+        Raises:
+            CommandError: If asked to erase while no profile in this
+                database references a photograph.
         """
         field = UserProfile._meta.get_field("photograph")
         storage = field.storage
@@ -121,15 +126,31 @@ class Command(BaseCommand):
             .exclude(photograph__isnull=True)
             .values_list("photograph", flat=True)
         }
+        # Erasure cannot be undone, and with no referenced photograph
+        # every stored file looks orphaned. That is what running against
+        # the wrong (empty or fresh) database looks like, so refuse
+        # rather than wipe the bucket. Listing is harmless and still runs.
+        erase = options["erase"]
+        if erase and not referenced:
+            raise CommandError(
+                "No UserProfile in this database references a photograph, "
+                "so every stored file would count as an orphan. This is "
+                "probably the wrong database; nothing was erased."
+            )
         orphans = sorted(
             name
             for name, modified in stored.items()
             if clean_name(name) not in referenced and modified <= cutoff
         )
-        dry_run = options["dry_run"]
         for name in orphans:
             self.stdout.write(name)
-            if not dry_run:
+            if erase:
                 _erase_file(storage, name)
-        verb = "Would erase" if dry_run else "Erased"
-        self.stdout.write(f"{verb} {len(orphans)} orphaned photograph(s).")
+        if erase:
+            summary = f"Erased {len(orphans)} orphaned photograph(s)."
+        else:
+            summary = (
+                f"Would erase {len(orphans)} orphaned photograph(s). "
+                "Run again with --erase to erase them."
+            )
+        self.stdout.write(summary)
