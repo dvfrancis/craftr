@@ -938,7 +938,7 @@ The wireframe designs shown below were my initial ideas for each page of the web
 
 #### Typography
 
-- All fonts come from Google Fonts:
+- The fonts are from Google Fonts, served from this site as WOFF2 files:
     - Headings use [Gabarito](https://fonts.google.com/specimen/Gabarito).
     - Body text uses [Figtree](https://fonts.google.com/specimen/Figtree).
 - The fonts are set with the `--font-display` and `--font-body` tokens.

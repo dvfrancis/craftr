@@ -152,7 +152,7 @@ Resources:
 
 Outputs:
   DistributionId:
-    Description: For cache invalidations after replacing an uploaded image
+    Description: For CloudFront cache invalidations. Browsers cache class and instructor images for a year, so upload a new file rather than replace one in place
     Value: !Ref Distribution
 
   MediaUrl:
