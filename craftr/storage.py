@@ -19,7 +19,9 @@ LONG_CACHE_FOLDERS = ("classes/", "instructors/")
 # Without any Cache-Control, browsers apply heuristic freshness (about a
 # tenth of the file's age), so an old photograph could stay cached for weeks
 # after an erasure. no-cache makes the browser ask again on every use, and a
-# deleted photograph then stops showing at once.
+# deleted photograph then stops showing at once. The header is set at upload,
+# so it covers objects saved after issue #146 only; older objects need a copy
+# onto themselves with the new header.
 NO_CACHE = "no-cache"
 NO_CACHE_FOLDERS = ("profiles/",)
 
