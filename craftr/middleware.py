@@ -7,13 +7,23 @@ Policy, so this middleware adds both from settings (issue #145).
 
 from django.conf import settings
 
+_CSP_HEADERS = (
+    "Content-Security-Policy",
+    "Content-Security-Policy-Report-Only",
+)
+
 
 class SecurityHeadersMiddleware:
     """
     Add the Content Security Policy and the Permissions Policy to responses.
 
-    A header that a view has already set is left alone, so one view can
-    loosen or tighten its own policy without changing this middleware.
+    A view that sets either CSP header, enforcing or report-only, keeps
+    its own policy and gets no site-wide one beside it, so one view can
+    loosen or tighten its policy whichever mode the site is in. The same
+    holds for the Permissions Policy.
+
+    The policy also reaches Django's DEBUG error pages, which use inline
+    styles and scripts. With CSP_REPORT_ONLY off they render unstyled.
 
     Attributes:
         get_response: The next middleware or view in the chain.
@@ -39,11 +49,13 @@ class SecurityHeadersMiddleware:
             HttpResponse: The response with the policy headers added.
         """
         response = self.get_response(request)
-        if settings.CSP_REPORT_ONLY:
-            name = "Content-Security-Policy-Report-Only"
-        else:
-            name = "Content-Security-Policy"
-        response.headers.setdefault(name, settings.CONTENT_SECURITY_POLICY)
+        has_policy = any(name in response.headers for name in _CSP_HEADERS)
+        if not has_policy:
+            if settings.CSP_REPORT_ONLY:
+                name = _CSP_HEADERS[1]
+            else:
+                name = _CSP_HEADERS[0]
+            response.headers[name] = settings.CONTENT_SECURITY_POLICY
         response.headers.setdefault(
             "Permissions-Policy", settings.PERMISSIONS_POLICY
         )

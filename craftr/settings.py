@@ -330,17 +330,25 @@ CSRF_COOKIE_SECURE = not DEBUG
 # and no subdomains: other sites use subdomains of dominicfrancis.co.uk.
 # check --deploy warns about both (W005, W021); they stay off on purpose.
 SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
-# An empty value falls back to the default rather than stopping every
-# Gunicorn worker with ValueError at import.
-SECURE_HSTS_SECONDS = 0 if DEBUG else int(
-    os.environ.get('SECURE_HSTS_SECONDS') or '3600'
-)
+# An empty value falls back to the default. Anything else that is not a
+# whole number stops start-up with a message that names the variable,
+# rather than a bare ValueError traceback in the deploy log.
+try:
+    SECURE_HSTS_SECONDS = 0 if DEBUG else int(
+        os.environ.get('SECURE_HSTS_SECONDS', '').strip() or '3600'
+    )
+except ValueError:
+    raise ImproperlyConfigured(
+        "SECURE_HSTS_SECONDS must be a whole number of seconds"
+    )
 
 # Sent by craftr.middleware.SecurityHeadersMiddleware. Google Analytics
 # (issue #139) loads gtag.js from googletagmanager.com and sends hits to the
 # google-analytics.com and analytics.google.com hosts, so all three appear.
-# With Google Signals on, it also sends to g.doubleclick.net and
-# www.google.com, so those are allowed too rather than failing silently.
+# With Google Signals on, it also sends to g.doubleclick.net and to a
+# Google search domain. www.google.com and www.google.co.uk are allowed;
+# visitors routed to another country's domain would lose those hits once
+# the policy is enforced, so check the console before enforcing it.
 # Remove the two Google Fonts hosts when the fonts are self-hosted (#146).
 CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
@@ -348,11 +356,13 @@ CONTENT_SECURITY_POLICY = "; ".join([
     "style-src 'self' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https://{} https://*.google-analytics.com "
-    "https://*.googletagmanager.com https://*.g.doubleclick.net "
-    "https://www.google.com".format(AWS_S3_CUSTOM_DOMAIN),
+    "https://*.analytics.google.com https://*.googletagmanager.com "
+    "https://*.g.doubleclick.net https://www.google.com "
+    "https://www.google.co.uk".format(AWS_S3_CUSTOM_DOMAIN),
     "connect-src 'self' https://*.google-analytics.com "
     "https://*.analytics.google.com https://*.googletagmanager.com "
-    "https://*.g.doubleclick.net https://www.google.com",
+    "https://*.g.doubleclick.net https://www.google.com "
+    "https://www.google.co.uk",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

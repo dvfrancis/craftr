@@ -9,8 +9,12 @@ This exists so the suite runs on a clean checkout with no environment set up
 and no PostgreSQL server, which is what kept the apps' tests.py files empty
 stubs until issue #106.
 
-It changes five things and nothing else. Everything not listed here is
-inherited from craftr.settings, so the tests exercise the real configuration.
+It overrides these settings and nothing else: SECRET_KEY and DATABASE_URL
+defaults, the staticfiles and default storage backends, SECURE_SSL_REDIRECT,
+and four security values pinned to their production defaults (see the end
+of this file). Everything else is inherited from craftr.settings. The
+parsing that produces the pinned values is tested separately, by
+craftr/tests_security.py reloading craftr.settings with a set environment.
 """
 
 import os
