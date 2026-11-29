@@ -330,13 +330,17 @@ CSRF_COOKIE_SECURE = not DEBUG
 # and no subdomains: other sites use subdomains of dominicfrancis.co.uk.
 # check --deploy warns about both (W005, W021); they stay off on purpose.
 SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
+# An empty value falls back to the default rather than stopping every
+# Gunicorn worker with ValueError at import.
 SECURE_HSTS_SECONDS = 0 if DEBUG else int(
-    os.environ.get('SECURE_HSTS_SECONDS', '3600')
+    os.environ.get('SECURE_HSTS_SECONDS') or '3600'
 )
 
 # Sent by craftr.middleware.SecurityHeadersMiddleware. Google Analytics
 # (issue #139) loads gtag.js from googletagmanager.com and sends hits to the
 # google-analytics.com and analytics.google.com hosts, so all three appear.
+# With Google Signals on, it also sends to g.doubleclick.net and
+# www.google.com, so those are allowed too rather than failing silently.
 # Remove the two Google Fonts hosts when the fonts are self-hosted (#146).
 CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
@@ -344,17 +348,23 @@ CONTENT_SECURITY_POLICY = "; ".join([
     "style-src 'self' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https://{} https://*.google-analytics.com "
-    "https://*.googletagmanager.com".format(AWS_S3_CUSTOM_DOMAIN),
+    "https://*.googletagmanager.com https://*.g.doubleclick.net "
+    "https://www.google.com".format(AWS_S3_CUSTOM_DOMAIN),
     "connect-src 'self' https://*.google-analytics.com "
-    "https://*.analytics.google.com https://*.googletagmanager.com",
+    "https://*.analytics.google.com https://*.googletagmanager.com "
+    "https://*.g.doubleclick.net https://www.google.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
 ])
 # Report-only until the browser console shows no violations on every page.
-# Then set CSP_REPORT_ONLY=False in the environment to enforce the policy.
-CSP_REPORT_ONLY = os.environ.get('CSP_REPORT_ONLY', 'True') == 'True'
+# The policy has no report endpoint, so check by hand: every public page,
+# the 404 page, /admin/ while logged in, and a page after accepting
+# analytics. Then set CSP_REPORT_ONLY=False in the environment to enforce
+# it. Only false, 0 or no (any case) enforce; a typo stays report-only.
+_csp_mode = os.environ.get('CSP_REPORT_ONLY', 'True').strip().lower()
+CSP_REPORT_ONLY = _csp_mode not in ('false', '0', 'no')
 PERMISSIONS_POLICY = (
     "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 )

@@ -9,7 +9,7 @@ This exists so the suite runs on a clean checkout with no environment set up
 and no PostgreSQL server, which is what kept the apps' tests.py files empty
 stubs until issue #106.
 
-It changes four things and nothing else. Everything not listed here is
+It changes five things and nothing else. Everything not listed here is
 inherited from craftr.settings, so the tests exercise the real configuration.
 """
 
@@ -51,3 +51,11 @@ STORAGES["default"] = {
 # the redirect itself. The secure cookie flags and HSTS stay as production
 # sets them.
 SECURE_SSL_REDIRECT = False
+
+# The security values come from the environment, and a developer's .env
+# may set DEBUG=True or a longer HSTS age. Pin them to the production
+# defaults so craftr/tests_security.py tests what production sends.
+SECURE_HSTS_SECONDS = 3600
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+CSP_REPORT_ONLY = True
