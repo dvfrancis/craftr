@@ -337,7 +337,7 @@ def _erase_file(storage, name):
         )
 
 
-def _schedule_erase(storage, name):
+def _schedule_erase(storage, name, using=None):
     """
     Erase a file once the current transaction commits.
 
@@ -347,11 +347,13 @@ def _schedule_erase(storage, name):
     Args:
         storage: The Django storage the file lives in.
         name (str): The stored file name.
+        using (str): The database alias whose commit to wait for, or None
+            for the default.
 
     Returns:
         None.
     """
-    transaction.on_commit(lambda: _erase_file(storage, name))
+    transaction.on_commit(lambda: _erase_file(storage, name), using=using)
 
 
 @receiver(post_delete, sender=UserProfile)
@@ -381,4 +383,6 @@ def delete_profile_photograph(sender, instance, **kwargs):
     """
     photograph = instance.photograph
     if photograph:
-        _schedule_erase(photograph.storage, photograph.name)
+        _schedule_erase(
+            photograph.storage, photograph.name, using=kwargs.get("using")
+        )

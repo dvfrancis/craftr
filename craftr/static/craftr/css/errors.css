@@ -99,3 +99,6 @@
         to { transform: rotate(-4deg) translateY(0); opacity: 1; }
     }
 }
+
+/* Go Back needs script, so it is hidden rather than left dead without it */
+.no-js [data-go-back] { display: none; }

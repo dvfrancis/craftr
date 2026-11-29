@@ -1,6 +1,6 @@
 {% load static %}<!DOCTYPE html>
 {# Standalone on purpose: this page must render when the database or the session is down, so it does not extend base.html (which reads request.user and messages). #}
-<html lang="en-GB">
+<html lang="en-GB" class="no-js">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,10 +39,12 @@
                     <p class="error-message">In the meantime, try refreshing the page or visiting Craftr's homepage for more crafting inspiration.</p>
                     <div class="actions">
                         <a href="{% url 'home' %}" class="btn btn--primary" aria-label="Return to the home page">Home</a>
+                        <button type="button" class="btn btn--secondary" data-go-back>Go Back</button>
                     </div>
                 </div>
             </div>
         </section>
     </main>
+    <script src="{% static 'craftr/js/errors.js' %}"></script>
 </body>
 </html>

@@ -89,6 +89,8 @@ The workflow then runs `aws ssm send-command --document-name DeployCraftr --inst
 
 `Procfile` (`web: gunicorn craftr.wsgi`) is a leftover from Heroku/Railway hosting and is not used by the current AWS deploy.
 
+The privacy policy promises contact messages are deleted after 12 months: `python3 manage.py purge_contacts` (with `--dry-run` to preview) does it, and must be scheduled daily by cron on the EC2 box, outside this repo.
+
 ## Traps
 
 `STATIC_ROOT` is reproducible. `STATICFILES_DIRS` now points at `craftr/static`, and the deploy runs `collectstatic`, so **editing `craftr/static/craftr/base.css` or `base.js` is enough**; the copy under `staticfiles/` is regenerated on deploy and does not need editing by hand. (Before August 2026 it did, because `STATICFILES_DIRS` pointed at a `BASE_DIR/'static'` that has never existed and the project package `craftr` is not in `INSTALLED_APPS`, so `AppDirectoriesFinder` never reached it either.)

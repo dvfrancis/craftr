@@ -289,7 +289,26 @@
         });
     }
 
+    /**
+     * Wire up any "Go Back" button (the error pages use one).
+     *
+     * Falls back to the homepage when there is no earlier entry, which is
+     * the case for a visitor who landed straight on a broken link.
+     */
+    function initGoBack() {
+        document.querySelectorAll('[data-go-back]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = '/';
+                }
+            });
+        });
+    }
+
     initNav();
+    initGoBack();
     initToasts();
     initConsent();
 }());

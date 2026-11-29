@@ -51,8 +51,8 @@ def contact_page(request):
 
             messages.success(request, "Your message has been sent")
             return redirect('home')
-        else:
-            messages.error(request, "Please correct the errors below")
+        # No error toast on an invalid post: each field's error is shown
+        # inline and tied to its input, so a banner would only repeat it.
     else:
         form = ContactForm()
 
