@@ -76,7 +76,7 @@
             <button type="submit" name="action" value="enrol" class="btn btn--primary btn--block btn--big">Enrol</button>
             {% endif %}
           </form>
-          <a href="{% url 'diary' %}" class="btn btn--secondary btn--block" aria-label="Return to the diary page">Back to Diary</a>
+          <a href="{% url 'diary' %}" class="btn btn--secondary btn--block">Back to Diary</a>
           {% else %}
           <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn--primary btn--block btn--big"
             aria-label="Login to your account">Login</a>

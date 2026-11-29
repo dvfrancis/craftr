@@ -67,6 +67,17 @@ class UserDetailsViewTests(TestCase):
             "delete_account"))
         self.assertContains(response, 'id="delete-dialog"')
 
+    def test_delete_buttons_have_no_overriding_label(self):
+        """
+        "Delete Account" is named by its visible text (#141).
+
+        The old aria-label "Delete user account" did not contain it, which
+        fails WCAG 2.5.3 (Label in Name).
+        """
+        content = self.client.get(reverse("account")).content.decode()
+        self.assertIn("Delete Account", content)
+        self.assertNotIn("Delete user account", content)
+
     def test_requires_login(self):
         """The account page is not public."""
         self.client.logout()

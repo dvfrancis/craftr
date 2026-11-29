@@ -161,8 +161,56 @@
         var banner = document.getElementById('consent-banner');
         if (!banner) { return; }
 
+        var resizeObserver = null;
+
+        /**
+         * Keep focused elements clear of the fixed banner.
+         *
+         * The banner is position: fixed, so the browser does not know it
+         * hides the bottom of the viewport. scroll-padding-bottom makes
+         * focus-driven scrolling stop short of it, which is what WCAG
+         * 2.4.11 (Focus Not Obscured) asks for. It is set from the live
+         * height because the banner wraps at narrow widths and when text
+         * is enlarged. The extra 16px is a gap so the focus ring is not
+         * flush against the banner's edge.
+         *
+         * Scroll padding cannot help at the very end of the page, where
+         * there is nothing left to scroll past, so the footer links would
+         * stay underneath the banner. The same space is added as padding
+         * on the root element so the page can scroll far enough to
+         * clear them.
+         */
+        function reserveSpace() {
+            // Measured from the banner's top edge to the bottom of the
+            // viewport rather than its height alone, because the banner
+            // floats a little above the bottom edge and that gap is also
+            // covered ground.
+            var covered = document.documentElement.clientHeight -
+                banner.getBoundingClientRect().top;
+            var space = Math.ceil(Math.max(covered, 0)) + 16 + 'px';
+            document.documentElement.style.scrollPaddingBottom = space;
+            document.documentElement.style.paddingBottom = space;
+        }
+
+        /** Stop reserving space once the banner is gone. */
+        function releaseSpace() {
+            if (resizeObserver) {
+                resizeObserver.disconnect();
+                resizeObserver = null;
+            }
+            window.removeEventListener('resize', reserveSpace);
+            document.documentElement.style.scrollPaddingBottom = '';
+            document.documentElement.style.paddingBottom = '';
+        }
+
         function show() {
             banner.hidden = false;
+            reserveSpace();
+            if (!resizeObserver && 'ResizeObserver' in window) {
+                resizeObserver = new ResizeObserver(reserveSpace);
+                resizeObserver.observe(banner);
+            }
+            window.addEventListener('resize', reserveSpace);
             var first = banner.querySelector('[data-consent]');
             if (first && getCookie(CONSENT_COOKIE)) { first.focus(); }
         }
@@ -174,6 +222,7 @@
             setCookie(CONSENT_COOKIE, value, CONSENT_DAYS);
             var hadFocus = banner.contains(document.activeElement);
             banner.hidden = true;
+            releaseSpace();
             // The chosen button just vanished with the banner. Send focus
             // to main so keyboard and screen reader users keep their place
             // (the footer "Cookie settings" button reopens the banner).

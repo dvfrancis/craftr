@@ -38,6 +38,18 @@ class DiaryViewTests(TestCase):
         response = self.client.get(reverse("diary"))
         self.assertEqual(response.status_code, 200)
 
+    def test_class_cards_are_named_by_their_visible_title(self):
+        """The card link has no aria-label and its image is decorative."""
+        EventClass.objects.create(
+            event_day=self.earlier, start_time="10:00", end_time="11:00",
+            class_title="Vinyl Basics", class_description="d",
+            difficulty="Beginner", instructor="Ada", instructor_bio="b",
+        )
+        content = self.client.get(reverse("diary")).content.decode()
+        self.assertIn("Vinyl Basics", content)
+        self.assertNotIn("View details for", content)
+        self.assertNotIn('alt="Vinyl Basics"', content)
+
     def test_a_class_with_no_image_does_not_break_the_page(self):
         """
         The diary template was unguarded until issue #112.

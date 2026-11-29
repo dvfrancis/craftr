@@ -30,6 +30,18 @@ class HomePageTests(TestCase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, reverse("diary"))
 
+    def test_cards_have_no_label_overriding_their_heading(self):
+        """
+        Featured class links are named by their visible heading (#141).
+
+        The generic "View first featured class" labels did not contain the
+        heading text, which fails WCAG 2.5.3, and the card images repeated
+        the heading as alt text, which axe reports as redundant.
+        """
+        content = self.client.get(reverse("home")).content.decode()
+        self.assertNotIn("featured class", content)
+        self.assertNotIn('alt="Cricut Machine basics"', content)
+
 
 class FoundationTests(TestCase):
     """Cover the shared shell: privacy URL, consent banner, analytics gate."""
@@ -76,3 +88,15 @@ class PrivacyPolicyTests(TestCase):
         self.assertIn("29 November 2026", content)
         self.assertIn("ico.org.uk", content)
         self.assertIn("data-consent-open", content)
+
+    def test_cookies_section_has_its_own_landmark_name(self):
+        """
+        The cookies section is not named "Cookies" like the banner (#141).
+
+        Both are labelled regions, so two named "Cookies" fail axe's
+        landmark-unique rule.
+        """
+        content = self.client.get(reverse("privacy")).content.decode()
+        self.assertIn('id="cookies" aria-label="Cookies used by this site"',
+                      content)
+        self.assertNotIn('aria-labelledby="cookies-title"', content)

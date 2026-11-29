@@ -64,6 +64,13 @@ class EnrolViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["is_enrolled"])
 
+    def test_back_to_diary_has_no_overriding_label(self):
+        """The visible "Back to Diary" text is the accessible name (#141)."""
+        self.client.force_login(self.user)
+        content = self.client.get(self.url).content.decode()
+        self.assertIn("Back to Diary", content)
+        self.assertNotIn("Return to the diary page", content)
+
     def test_enrolling_creates_one_enrolment(self):
         """A logged-in user posting action=enrol is enrolled."""
         self.client.force_login(self.user)
