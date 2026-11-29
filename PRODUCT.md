@@ -33,7 +33,7 @@ An event, not a shop or a course library: classes belong to specific days and ti
 - No social media links. Craftr has no social accounts.
 - The current visual identity (colours, logo, fonts) is not binding and can be replaced.
 - The site is not related to Doubleslash Studio and must not mention it.
-- Google Analytics: reuse the dominicfrancis.co.uk property (property ID 545678722). The `G-` measurement ID of its web stream is still to be confirmed.
+- Google Analytics: reuse the dominicfrancis.co.uk property (property ID 545678722). Measurement ID: `G-KQEX5744PM`.
 
 ## Brand Commitments
 
