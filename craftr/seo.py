@@ -102,7 +102,7 @@ def truncate_description(text, limit=DESCRIPTION_LIMIT):
     # or hyphen does not, or "can't" would be published as "can…".
     if clean[limit - 1] not in _WORD_ENDS and " " in cut:
         cut = cut.rsplit(" ", 1)[0]
-    return cut.rstrip(" ,;:-") + "…"
+    return cut.rstrip(" ,;:-.!?(") + "…"
 
 
 def absolute_url(path):
@@ -218,7 +218,7 @@ def london_iso(day, time):
 
 def class_image_url(event_class):
     """
-    Return the absolute URL of a class's image, or the default image.
+    Return the absolute URL of a class's image, or its placeholder.
 
     The guard is needed because ``ImageField.url`` raises ``ValueError``
     when the field is empty.
@@ -231,7 +231,8 @@ def class_image_url(event_class):
     """
     if event_class.class_image:
         return absolute_url(event_class.class_image.url)
-    return default_image_url()
+    # The same placeholder the class page shows, so a shared link matches.
+    return absolute_url(settings.DEFAULT_CLASS_IMAGE_URL)
 
 
 def class_event(event_class, description):

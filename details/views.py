@@ -45,7 +45,10 @@ def enrol(request, class_id):
         # reached Enrolment.objects.create with an AnonymousUser and raised
         # ValueError, so the visitor saw the 500 page.
         if not request.user.is_authenticated:
-            messages.info(request, "Please log in to enrol on this class")
+            messages.info(
+                request,
+                "Please log in, then use the button on this class again",
+            )
             return redirect_to_login(request.get_full_path())
         action = request.POST.get("action")
         if action == "enrol" and not is_enrolled:

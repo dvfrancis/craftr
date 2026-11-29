@@ -66,7 +66,9 @@ SITE_URL = os.environ.get(
 # A bare host, copied in the ALLOWED_HOSTS style, would give relative
 # canonicals and "://" sitemap entries without any error, so fail at start.
 _site = urlsplit(SITE_URL)
-if _site.scheme not in ("http", "https") or not _site.netloc or _site.path:
+if _site.scheme not in ("http", "https") or not _site.netloc or any(
+    (_site.path, _site.query, _site.fragment)
+):
     raise ImproperlyConfigured(
         "SITE_URL must be a scheme and host only, such as "
         "https://craftr.dominicfrancis.co.uk"

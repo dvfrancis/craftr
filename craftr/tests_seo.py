@@ -4,6 +4,7 @@ import datetime
 import json
 import re
 
+from django.conf import settings
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -247,8 +248,12 @@ class SeoPageTests(TestCase):
         self.assertIn(
             'og:description" content="{}"'.format(description), html
         )
-        self.assertRegex(
-            html, r'og:image" content="https://craftr.example/[^"]+\.webp"'
+        # A class with no image shares the placeholder its page shows.
+        self.assertIn(
+            'og:image" content="https://craftr.example{}"'.format(
+                settings.DEFAULT_CLASS_IMAGE_URL
+            ),
+            html,
         )
 
     def test_home_event_document(self):

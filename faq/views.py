@@ -10,6 +10,9 @@ from django.shortcuts import render
 
 from craftr import seo
 
+# The dates in the first answer are typed by hand. Update them with the
+# EventDay rows: the home page Event JSON-LD follows the diary, but this
+# text and the FAQPage JSON-LD built from it do not.
 FAQ_ITEMS = [
     (
         "What is Craftr?",
