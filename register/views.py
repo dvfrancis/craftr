@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from django.contrib.auth import login
 from .forms import UserRegistrationForm, UserProfileForm, UserUpdateForm
 from django.contrib.auth.decorators import login_required
@@ -22,19 +23,26 @@ def register_user(request):
         HttpResponse: Renders the registration page or redirects after
         successful registration.
     """
+    default_url = reverse("account")
     next_url = (
         request.POST.get("next") or
         request.GET.get("next") or
-        "account"  # Capture 'next' URL
+        default_url
     )
     # 'next' is user-controlled; an off-site value would make this view an
-    # open redirect, so anything not on this host falls back to the default.
-    if not url_has_allowed_host_and_scheme(
-        next_url,
-        allowed_hosts={request.get_host()},
-        require_https=request.is_secure(),
+    # open redirect, so anything not on this host falls back to the
+    # default. It must also be a path: redirect() treats a bare word as a
+    # URL name, so ?next=logout would log the new account straight out.
+    if (
+        not url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        )
+        or not next_url.startswith("/")
+        or next_url.startswith("//")
     ):
-        next_url = "account"
+        next_url = default_url
 
     user_form = UserRegistrationForm()
     profile_form = UserProfileForm()
@@ -58,15 +66,8 @@ def register_user(request):
             # Redirect to the original page (class details)
             # or account page, if missing
             return redirect(next_url)
-        else:
-            # Show validation errors when passwords don't match or are missing
-            if user_form.errors:
-                messages.error(
-                    request,
-                    (
-                        "The passwords do not match, or have not been entered."
-                        " Please enter them again."
-                    ))
+        # Invalid forms fall through and re-render: the template shows
+        # each error inline beside its field, so no toast is added.
 
     return render(
         request,

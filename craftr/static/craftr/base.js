@@ -63,8 +63,20 @@
         document.cookie = expired + '; domain=' + window.location.hostname;
     }
 
-    /** Delete Google Analytics cookies (_ga, _ga_<id> and _gid). */
+    // True once this page load has cleared the analytics cookies. A _ga
+    // cookie set on a parent domain cannot be removed from here, so it
+    // is still listed after the deletion; without this flag every page
+    // load would try, and fail, to delete it again. A cookie that
+    // survives is expected, not an error.
+    var analyticsCookiesCleared = false;
+
+    /**
+     * Delete Google Analytics cookies (_ga, _ga_<id> and _gid), at most
+     * once per page load unless analytics has run again since.
+     */
     function deleteAnalyticsCookies() {
+        if (analyticsCookiesCleared) { return; }
+        analyticsCookiesCleared = true;
         document.cookie.split('; ').forEach(function (pair) {
             var name = pair.split('=')[0];
             if (name === '_ga' || name.indexOf('_ga_') === 0 || name === '_gid') {
@@ -103,6 +115,9 @@
     function loadAnalytics() {
         var id = document.body.getAttribute('data-ga-id');
         if (!id) { return; }
+        // Analytics may set fresh cookies from here on, so a later
+        // reject on this page has something new to clear.
+        analyticsCookiesCleared = false;
         if (window.craftrAnalyticsLoaded) {
             // Accepting again after a reject on this page: undo the
             // disable rather than leaving analytics off until reload.

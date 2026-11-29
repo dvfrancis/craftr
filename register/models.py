@@ -1,10 +1,8 @@
 import logging
 
-from django.db import models, transaction
+from django.db import DatabaseError, models, router, transaction
 from django.contrib.auth.models import User
-from django.db.models.signals import (
-    post_delete, post_init, post_save
-)
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.core.exceptions import ValidationError
 from storages.backends.s3 import S3Storage
@@ -30,30 +28,6 @@ EXPERIENCE_CHOICES = [
     (INTERMEDIATE, 'Intermediate'),
     (ADVANCED, 'Advanced'),
 ]
-
-
-# Marks a photograph name that was never loaded (a deferred field), which
-# is different from a loaded empty name.
-_UNKNOWN = object()
-
-
-def _track_photograph(instance):
-    """
-    Record the photograph name the instance currently holds as loaded.
-
-    Args:
-        instance (UserProfile): The profile to track.
-
-    Returns:
-        None.
-    """
-    # Read __dict__ directly: a deferred field would otherwise cost a
-    # query on every instantiation. Absent means unknown, not "".
-    if "photograph" not in instance.__dict__:
-        instance._loaded_photograph_name = _UNKNOWN
-        return
-    value = instance.__dict__["photograph"]
-    instance._loaded_photograph_name = getattr(value, "name", value) or ""
 
 
 class UserProfile(models.Model):
@@ -89,16 +63,71 @@ class UserProfile(models.Model):
         null=True
     )
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        """
+        Build an instance from a database row and record its photograph.
+
+        Args:
+            db (str): The database alias the row came from.
+            field_names (list): The names of the loaded fields.
+            values (list): The loaded values, in field order.
+
+        Returns:
+            UserProfile: The loaded instance.
+        """
+        instance = super().from_db(db, field_names, values)
+        instance._record_photograph()
+        return instance
+
+    def _record_photograph(self):
+        """
+        Remember the photograph name this instance last read or wrote.
+
+        The name is read from __dict__ so that a deferred photograph costs
+        no query. Deferred is recorded as None, which no real name equals,
+        so assigning one later counts as a change.
+
+        Returns:
+            None.
+        """
+        if "photograph" in self.__dict__:
+            self._recorded_photograph = self.photograph.name or ""
+        else:
+            self._recorded_photograph = None
+
+    def _photograph_changed(self):
+        """
+        Say whether this instance has assigned a different photograph.
+
+        A deferred photograph that was never assigned is not in __dict__,
+        and is unchanged.
+
+        Returns:
+            bool: True when the photograph differs from the recorded name.
+        """
+        if "photograph" not in self.__dict__:
+            return False
+        recorded = getattr(self, "_recorded_photograph", None)
+        return (self.photograph.name or "") != recorded
+
     def save(self, *args, **kwargs):
         """
-        Save the profile without rewriting an unchanged photograph.
+        Save the profile, erasing the photograph it replaces or clears.
 
-        A stale instance that never touched the photograph still holds the
-        name it was loaded with. Writing that back would point the row at a
-        file another instance has since replaced and erased, and orphan the
-        replacement. So for an existing row, when this instance's
-        photograph still equals the loaded name, the column is left out of
-        the UPDATE and whatever is stored stays.
+        Django never deletes files itself, and the privacy policy says a
+        replaced photograph is deleted. Two rules keep that safe when the
+        same profile is open in more than one place:
+
+        - An instance that did not change the photograph leaves the column
+          out of the UPDATE. A stale instance would otherwise write back a
+          name another instance has since replaced and erased, and orphan
+          the replacement.
+        - An instance that did change it locks the row and reads the name
+          stored now, not the one it loaded, and erases that after commit.
+          What gets erased is what the row really pointed to, so two stale
+          tabs replacing in turn erase each other's file rather than the
+          same one twice.
 
         Args:
             *args: Positional arguments for Model.save().
@@ -107,30 +136,92 @@ class UserProfile(models.Model):
         Returns:
             None.
         """
-        loaded = getattr(self, "_loaded_photograph_name", _UNKNOWN)
-        if (
-            self.pk is not None
-            and not self._state.adding
-            and kwargs.get("update_fields") is None
-            and not args
-            and loaded is not _UNKNOWN
-            and "photograph" in self.__dict__
-            and (self.photograph.name or "") == loaded
-        ):
-            kwargs["update_fields"] = [
-                field.name
-                for field in self._meta.concrete_fields
-                if not field.primary_key and field.name != "photograph"
-            ]
-        super().save(*args, **kwargs)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            writes_photograph = "photograph" in update_fields
+        else:
+            writes_photograph = self._photograph_changed()
+
+        if not writes_photograph:
+            if (
+                update_fields is None
+                and not args
+                and not kwargs.get("force_insert")
+                and not kwargs.get("force_update")
+                and self.pk is not None
+                and not self._state.adding
+            ):
+                self._save_without_photograph(**kwargs)
+            else:
+                super().save(*args, **kwargs)
+            return
+
+        using = kwargs.get("using") or router.db_for_write(
+            type(self), instance=self
+        )
+        with transaction.atomic(using=using):
+            stored = None
+            if self.pk is not None:
+                stored = (
+                    UserProfile.objects.using(using)
+                    .select_for_update()
+                    .filter(pk=self.pk)
+                    .values_list("photograph", flat=True)
+                    .first()
+                )
+            super().save(*args, **kwargs)
+            self._record_photograph()
+            if stored and stored != self._recorded_photograph:
+                # Waiting for commit means a rolled-back save does not
+                # lose a photograph the row still points at.
+                storage = self.photograph.storage
+                transaction.on_commit(
+                    lambda: _erase_file(storage, stored), using=using
+                )
+
+    def _save_without_photograph(self, **kwargs):
+        """
+        UPDATE every loaded field except the photograph.
+
+        Deferred fields are left out too, as Django's own save would, so
+        that writing them does not first cost a query each.
+
+        Args:
+            **kwargs: Keyword arguments for Model.save(), without
+                update_fields.
+
+        Returns:
+            None.
+        """
+        deferred = self.get_deferred_fields()
+        kwargs["update_fields"] = [
+            field.name
+            for field in self._meta.concrete_fields
+            if not field.primary_key
+            and field.name != "photograph"
+            and field.attname not in deferred
+        ]
+        try:
+            # The savepoint matters: Django marks the enclosing
+            # transaction for rollback when save() raises, so without it
+            # the fallback below could not run inside an atomic block.
+            with transaction.atomic(using=kwargs.get("using")):
+                super().save(**kwargs)
+        except DatabaseError as error:
+            if "did not affect any rows" not in str(error):
+                raise
+            # The row has gone. A normal save re-creates it, as an
+            # unchanged save always did before.
+            del kwargs["update_fields"]
+            super().save(**kwargs)
+            self._record_photograph()
 
     def refresh_from_db(self, using=None, fields=None, **kwargs):
         """
-        Reload from the database and re-track the photograph name.
+        Reload from the database and record the photograph name again.
 
-        The tracked name has to follow the refreshed value, or a later
-        clear would erase the file the instance used to hold rather than
-        the one it now holds.
+        The recorded name has to follow the refreshed value, or a later
+        save would treat the refreshed name as a change.
 
         Args:
             using (str): The database alias, or None for the default.
@@ -142,7 +233,7 @@ class UserProfile(models.Model):
         """
         super().refresh_from_db(using=using, fields=fields, **kwargs)
         if fields is None or "photograph" in fields:
-            _track_photograph(self)
+            self._record_photograph()
 
     def clean(self):
         """
@@ -261,67 +352,6 @@ def _schedule_erase(storage, name):
         None.
     """
     transaction.on_commit(lambda: _erase_file(storage, name))
-
-
-@receiver(post_init, sender=UserProfile)
-def remember_loaded_photograph(sender, instance, **kwargs):
-    """
-    Record the photograph name this instance was loaded with.
-
-    The name is the instance's own view of what is stored. Comparing
-    against it later, rather than re-reading the row, means a save only
-    erases a file when this instance changed the field. A stale instance
-    that never touched the photograph therefore cannot erase a file that
-    another instance has since stored.
-
-    Args:
-        sender: The model class that sent the signal.
-        instance (UserProfile): The profile that was just initialised.
-        **kwargs: Additional keyword arguments.
-
-    Returns:
-        None.
-    """
-    _track_photograph(instance)
-
-
-@receiver(post_save, sender=UserProfile)
-def delete_replaced_photograph(
-    sender, instance, created=False, raw=False, update_fields=None, **kwargs
-):
-    """
-    Remove the old photograph when it is replaced or cleared.
-
-    The privacy policy says a replaced photograph is deleted, but Django
-    never deletes files itself. This runs after the row is written, so
-    the new file has been uploaded and the UPDATE has happened; if either
-    failed, this never runs and the old file is untouched. The name the
-    instance was loaded with is compared with the name just saved, and
-    the loaded file is erased after commit only when this instance changed
-    the field. The row is never re-read to decide.
-
-    Args:
-        sender: The model class that sent the signal.
-        instance (UserProfile): The profile that was saved.
-        created (bool): Whether the row was newly inserted.
-        raw (bool): True while loaddata is replaying a fixture.
-        update_fields: The fields passed to save(), or None for all.
-        **kwargs: Additional keyword arguments.
-
-    Returns:
-        None.
-    """
-    if raw or created:
-        return
-    if update_fields is not None and "photograph" not in update_fields:
-        return
-    loaded = getattr(instance, "_loaded_photograph_name", _UNKNOWN)
-    saved = instance.photograph.name or ""
-    # An unknown loaded name (deferred field) cannot be compared, so
-    # nothing is erased; the saved name is recorded for next time.
-    if loaded is not _UNKNOWN and loaded and loaded != saved:
-        _schedule_erase(instance.photograph.storage, loaded)
-    instance._loaded_photograph_name = saved
 
 
 @receiver(post_delete, sender=UserProfile)

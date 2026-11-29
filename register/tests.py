@@ -158,6 +158,10 @@ class ProfilePhotographReplacementTests(TestCase):
         profile.photograph.save("old.webp", ContentFile(b"old"), save=True)
         return UserProfile.objects.get(pk=profile.pk)
 
+    def _stored_name(self, profile):
+        """Return the photograph name the row holds now."""
+        return UserProfile.objects.get(pk=profile.pk).photograph.name
+
     def test_replacing_deletes_the_old_file_and_keeps_the_new(self):
         """The old file is erased after commit; the new one stays."""
         profile = self._profile()
@@ -177,6 +181,7 @@ class ProfilePhotographReplacementTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             profile.save()
         self.assertFalse(storage.exists(old))
+        self.assertFalse(self._stored_name(profile))
 
     def test_saving_without_a_change_deletes_nothing(self):
         """An unchanged photograph schedules no delete."""
@@ -198,9 +203,10 @@ class ProfilePhotographReplacementTests(TestCase):
             profile.save(update_fields=["location"])
         self.assertEqual(callbacks, [])
         self.assertTrue(storage.exists(old))
+        self.assertEqual(self._stored_name(profile), old)
 
     def test_a_stale_instance_does_not_erase_a_newer_photograph(self):
-        """An instance that never touched the field deletes nothing."""
+        """A stale save of another field keeps the newer file in place."""
         profile = self._profile()
         storage = profile.photograph.storage
         stale = UserProfile.objects.get(pk=profile.pk)
@@ -219,36 +225,84 @@ class ProfilePhotographReplacementTests(TestCase):
         self.assertEqual(row.photograph.name, newer)
         self.assertEqual(row.location, "Elsewhere")
 
-    def test_a_deferred_photograph_is_saved_without_erasing(self):
-        """An .only() instance given a new photo saves and erases nothing."""
+    def test_two_stale_instances_replacing_leave_only_the_last(self):
+        """
+        Tab 2's replacement erases tab 1's file, not the original again.
+
+        Both tabs loaded A. Tab 1 replaces it with B, which erases A.
+        Tab 2 then replaces with C: the row points at B by then, so B is
+        what has to go, whatever tab 2 loaded.
+        """
+        profile = self._profile()
+        storage, a = profile.photograph.storage, profile.photograph.name
+        tab1 = UserProfile.objects.get(pk=profile.pk)
+        tab2 = UserProfile.objects.get(pk=profile.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            tab1.photograph.save("b.webp", ContentFile(b"b"), save=True)
+        b = tab1.photograph.name
+        with self.captureOnCommitCallbacks(execute=True):
+            tab2.photograph.save("c.webp", ContentFile(b"c"), save=True)
+        c = tab2.photograph.name
+        self.assertEqual(self._stored_name(profile), c)
+        self.assertFalse(storage.exists(a))
+        self.assertFalse(storage.exists(b))
+        self.assertTrue(storage.exists(c))
+
+    def test_a_deferred_instance_replacing_erases_the_stored_file(self):
+        """An .only() instance given a new photo erases the stored one."""
         profile = self._profile()
         storage, old = profile.photograph.storage, profile.photograph.name
         partial = UserProfile.objects.only("id", "user").get(pk=profile.pk)
         partial.photograph = ContentFile(b"fresh", name="fresh.webp")
-        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+        with self.captureOnCommitCallbacks(execute=True):
             partial.save()
-        self.assertEqual(callbacks, [])
-        self.assertTrue(storage.exists(old))
+        self.assertFalse(storage.exists(old))
         row = UserProfile.objects.get(pk=profile.pk)
-        self.assertTrue(row.photograph.name.endswith(".webp"))
+        self.assertTrue(row.photograph.name.startswith("profiles/fresh"))
         self.assertTrue(storage.exists(row.photograph.name))
 
-    def test_refresh_from_db_retracks_the_loaded_name(self):
-        """After a refresh, clearing erases the refreshed file, not X."""
-        profile = self._profile()
-        storage, old = profile.photograph.storage, profile.photograph.name
-        other = UserProfile.objects.get(pk=profile.pk)
-        with self.captureOnCommitCallbacks(execute=True):
-            other.photograph.save(
-                "second.webp", ContentFile(b"second"), save=True
-            )
-        second = other.photograph.name
-        self.assertFalse(storage.exists(old))
-        profile.refresh_from_db()
-        profile.photograph = None
-        with self.captureOnCommitCallbacks(execute=True):
+    def test_a_created_profile_tracks_its_stored_name(self):
+        """
+        A profile created with a photo records the stored name.
+
+        The upload name is fresh.webp but the stored one gains the
+        profiles/ prefix. Recording the bare name would make the next
+        save look like a change.
+        """
+        user = User.objects.create_user("creator", password="x")
+        UserProfile.objects.filter(user=user).delete()
+        profile = UserProfile.objects.create(
+            user=user,
+            location="York",
+            photograph=ContentFile(b"a", name="a.webp"),
+        )
+        stored = profile.photograph.name
+        self.assertTrue(stored.startswith("profiles/"))
+        self.assertEqual(profile._recorded_photograph, stored)
+        profile.location = "Hull"
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
             profile.save()
-        self.assertFalse(storage.exists(second))
+        self.assertEqual(callbacks, [])
+        self.assertTrue(profile.photograph.storage.exists(stored))
+        self.assertEqual(self._stored_name(profile), stored)
+
+    def test_an_unchanged_save_recreates_a_deleted_row(self):
+        """A save after the row was deleted re-creates it, as before."""
+        user = User.objects.create_user("phoenix", password="x")
+        profile = UserProfile.objects.get(user=user)
+        UserProfile.objects.filter(pk=profile.pk).delete()
+        profile.location = "Derby"
+        profile.save()
+        row = UserProfile.objects.get(pk=profile.pk)
+        self.assertEqual(row.location, "Derby")
+
+    def test_force_insert_on_a_new_instance(self):
+        """force_insert still inserts a new profile."""
+        user = User.objects.create_user("forced", password="x")
+        UserProfile.objects.filter(user=user).delete()
+        profile = UserProfile(user=user, location="Bath")
+        profile.save(force_insert=True)
+        self.assertTrue(UserProfile.objects.filter(user=user).exists())
 
     def test_a_failed_upload_keeps_the_old_file(self):
         """If the new file cannot be stored, the old one survives."""
@@ -263,6 +317,7 @@ class ProfilePhotographReplacementTests(TestCase):
                         "new.webp", ContentFile(b"new"), save=True
                     )
         self.assertTrue(storage.exists(old))
+        self.assertEqual(self._stored_name(profile), old)
 
 
 class EraseFileTests(TestCase):
@@ -334,3 +389,36 @@ class RegisterNextRedirectTests(TestCase):
         self.assertRedirects(
             response, "/diary/", fetch_redirect_response=False
         )
+
+    def test_a_url_name_is_not_followed(self):
+        """?next=logout is a URL name, not a path, so it is ignored."""
+        response = self.client.post(
+            reverse("register") + "?next=logout",
+            {
+                "username": "redirector",
+                "password1": "Sturdy-pass-123",
+                "password2": "Sturdy-pass-123",
+                "email": "r@example.com",
+                "location": "Leeds",
+                "experience": "Beginner",
+            },
+        )
+        self.assertRedirects(
+            response, reverse("account"), fetch_redirect_response=False
+        )
+
+    def test_invalid_form_adds_no_error_toast(self):
+        """Errors show inline only; no messages.error toast is queued."""
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": "mismatch",
+                "password1": "Sturdy-pass-123",
+                "password2": "Different-pass-456",
+                "email": "m@example.com",
+                "location": "Leeds",
+                "experience": "Beginner",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["messages"]), [])
