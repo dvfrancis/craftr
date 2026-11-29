@@ -176,20 +176,32 @@
          *
          * Scroll padding cannot help at the very end of the page, where
          * there is nothing left to scroll past, so the footer links would
-         * stay underneath the banner. The same space is added as padding
-         * on the root element so the page can scroll far enough to
-         * clear them.
+         * stay underneath the banner. On a page that already scrolls, the
+         * same space is added as padding on the root element so it can
+         * scroll far enough to clear them. A page that fits the viewport
+         * gets no padding, otherwise it would gain an empty scroll for
+         * nothing. The space is capped at half the viewport so a banner
+         * that fills a small or heavily zoomed screen cannot leave more
+         * reserved than visible.
          */
         function reserveSpace() {
+            var root = document.documentElement;
             // Measured from the banner's top edge to the bottom of the
             // viewport rather than its height alone, because the banner
             // floats a little above the bottom edge and that gap is also
             // covered ground.
-            var covered = document.documentElement.clientHeight -
+            var covered = root.clientHeight -
                 banner.getBoundingClientRect().top;
-            var space = Math.ceil(Math.max(covered, 0)) + 16 + 'px';
-            document.documentElement.style.scrollPaddingBottom = space;
-            document.documentElement.style.paddingBottom = space;
+            var space = Math.min(
+                Math.ceil(Math.max(covered, 0)) + 16,
+                root.clientHeight / 2
+            );
+            // Our own padding is part of scrollHeight, so take it out
+            // before asking whether the page scrolls without it.
+            var current = parseFloat(root.style.paddingBottom) || 0;
+            var scrolls = root.scrollHeight - current > root.clientHeight;
+            root.style.scrollPaddingBottom = space + 'px';
+            root.style.paddingBottom = scrolls ? space + 'px' : '';
         }
 
         /** Stop reserving space once the banner is gone. */

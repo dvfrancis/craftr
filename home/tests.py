@@ -1,5 +1,7 @@
 """Tests for the landing page."""
 
+import re
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -41,6 +43,18 @@ class HomePageTests(TestCase):
         content = self.client.get(reverse("home")).content.decode()
         self.assertNotIn("featured class", content)
         self.assertNotIn('alt="Cricut Machine basics"', content)
+
+    def test_featured_card_images_are_decorative(self):
+        """Every image inside a featured card link has an empty alt."""
+        content = self.client.get(reverse("home")).content.decode()
+        cards = re.findall(
+            r'<a class="die [^"]*"[^>]*>(.*?)</a>', content, re.S)
+        self.assertEqual(len(cards), 6)
+        for card in cards:
+            images = re.findall(r"<img\b[^>]*>", card)
+            self.assertTrue(images)
+            for image in images:
+                self.assertIn('alt=""', image)
 
 
 class FoundationTests(TestCase):
@@ -89,14 +103,16 @@ class PrivacyPolicyTests(TestCase):
         self.assertIn("ico.org.uk", content)
         self.assertIn("data-consent-open", content)
 
-    def test_cookies_section_has_its_own_landmark_name(self):
+    def test_cookie_landmarks_have_distinct_names(self):
         """
-        The cookies section is not named "Cookies" like the banner (#141).
+        The banner is "Cookie consent"; the policy section stays "Cookies".
 
         Both are labelled regions, so two named "Cookies" fail axe's
-        landmark-unique rule.
+        landmark-unique rule (#141).
         """
         content = self.client.get(reverse("privacy")).content.decode()
-        self.assertIn('id="cookies" aria-label="Cookies used by this site"',
+        self.assertIn('id="cookies" aria-labelledby="cookies-title"',
                       content)
-        self.assertNotIn('aria-labelledby="cookies-title"', content)
+        self.assertIn('id="consent-banner" role="region" '
+                      'aria-label="Cookie consent"', content)
+        self.assertNotIn('aria-labelledby="consent-title"', content)

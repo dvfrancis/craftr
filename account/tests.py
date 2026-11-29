@@ -75,7 +75,9 @@ class UserDetailsViewTests(TestCase):
         fails WCAG 2.5.3 (Label in Name).
         """
         content = self.client.get(reverse("account")).content.decode()
-        self.assertIn("Delete Account", content)
+        self.assertRegex(
+            content, r"<button(?![^>]*aria-label)[^>]*>\s*Delete Account\s*"
+            r"</button>")
         self.assertNotIn("Delete user account", content)
 
     def test_requires_login(self):
