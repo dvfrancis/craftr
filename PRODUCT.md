@@ -20,7 +20,7 @@ An event, not a shop or a course library: classes belong to specific days and ti
 
 ## Operating Context
 
-- Django 5.2 site with server-rendered templates and Bootstrap 5.3.5 from a CDN. Deployed to AWS EC2; uploaded images are on S3 through CloudFront.
+- Django 5.2 site with server-rendered templates and its own CSS design system (Bootstrap and Font Awesome were removed in the redesign). Deployed to AWS EC2; uploaded images are on S3 through CloudFront.
 - Pages: home, diary (event days), class details (enrol/withdraw), FAQ, contact form, login, register, account (enrolments and profile, update profile), 404 and 500.
 - User feedback goes through Django messages, shown as toasts.
 - User-facing text is British English (enrolment, Enrol).

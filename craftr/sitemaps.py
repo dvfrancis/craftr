@@ -18,6 +18,8 @@ from details.models import EventClass
 class StaticViewSitemap(Sitemap):
     """List the fixed public pages, resolved from their URL names."""
 
+    # Production sits behind a TLS-terminating proxy, so say https outright.
+    protocol = "https"
     priority = 0.7
     changefreq = "monthly"
 
@@ -49,6 +51,7 @@ class StaticViewSitemap(Sitemap):
 class EventClassSitemap(Sitemap):
     """List the details page of every class."""
 
+    protocol = "https"
     priority = 0.6
     changefreq = "weekly"
 

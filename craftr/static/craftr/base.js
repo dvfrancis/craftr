@@ -44,21 +44,20 @@
     }
 
     /**
-     * Expire a cookie on this host and on the parent domains it may use.
+     * Expire a cookie on this exact host only.
+     *
+     * Craftr is one of several apps on subdomains of dominicfrancis.co.uk.
+     * GA is configured with cookie_domain set to this hostname, so its
+     * cookies never sit on the shared parent domain, and deleting there
+     * could remove a sibling site's cookies.
      * @param {string} name Cookie name.
      */
     function deleteCookie(name) {
-        var host = window.location.hostname.split('.');
-        var domains = [''];
-        for (var i = 0; i < host.length - 1; i += 1) {
-            domains.push('; domain=.' + host.slice(i).join('.'));
-        }
-        domains.forEach(function (domain) {
-            document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + domain;
-        });
+        document.cookie = name +
+            '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
     }
 
-    /** Delete Google Analytics cookies (_ga and _ga_<id>). */
+    /** Delete Google Analytics cookies (_ga, _ga_<id> and _gid). */
     function deleteAnalyticsCookies() {
         document.cookie.split('; ').forEach(function (pair) {
             var name = pair.split('=')[0];
@@ -66,6 +65,32 @@
                 deleteCookie(name);
             }
         });
+    }
+
+    /**
+     * Whether any Google Analytics cookie exists on this host.
+     * @returns {boolean} True if one is present.
+     */
+    function hasAnalyticsCookies() {
+        return document.cookie.split('; ').some(function (pair) {
+            var name = pair.split('=')[0];
+            return name === '_ga' || name.indexOf('_ga_') === 0 || name === '_gid';
+        });
+    }
+
+    /**
+     * Stop analytics on this page after the visitor rejects, then clear
+     * its cookies. Safe to call when analytics never loaded.
+     */
+    function disableAnalytics() {
+        var id = document.body.getAttribute('data-ga-id');
+        if (id && window.craftrAnalyticsLoaded) {
+            window['ga-disable-' + id] = true;
+            if (typeof window.gtag === 'function') {
+                window.gtag('consent', 'update', { analytics_storage: 'denied' });
+            }
+        }
+        deleteAnalyticsCookies();
     }
 
     /** Inject gtag.js and configure it. Runs at most once per page. */
@@ -76,7 +101,7 @@
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () { window.dataLayer.push(arguments); };
         window.gtag('js', new Date());
-        window.gtag('config', id, { anonymize_ip: true });
+        window.gtag('config', id, { cookie_domain: window.location.hostname });
         var script = document.createElement('script');
         script.async = true;
         script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
@@ -103,7 +128,7 @@
             if (value === 'granted') {
                 loadAnalytics();
             } else {
-                deleteAnalyticsCookies();
+                disableAnalytics();
             }
         });
 
@@ -115,7 +140,7 @@
         if (stored === 'granted') {
             loadAnalytics();
         } else if (stored === 'denied') {
-            deleteAnalyticsCookies();
+            if (hasAnalyticsCookies()) { disableAnalytics(); }
         } else {
             show();
         }
@@ -130,9 +155,31 @@
         window.setTimeout(function () { toast.remove(); }, 320);
     }
 
-    /** Add a close button and auto-dismiss timer to each server toast. */
+    /**
+     * Add a close button and an auto-dismiss timer to each server toast.
+     * The timer pauses while the toast has hover or keyboard focus and
+     * starts again, in full, when both have gone.
+     */
     function initToasts() {
         document.querySelectorAll('[data-toast]').forEach(function (toast) {
+            var timer = null;
+            var hovered = false;
+            var focused = false;
+
+            function start() {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(function () {
+                    dismissToast(toast);
+                }, TOAST_MS);
+            }
+            function update() {
+                if (hovered || focused) {
+                    window.clearTimeout(timer);
+                } else {
+                    start();
+                }
+            }
+
             var close = document.createElement('button');
             close.type = 'button';
             close.className = 'toast__close';
@@ -140,7 +187,20 @@
             close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
             close.addEventListener('click', function () { dismissToast(toast); });
             toast.appendChild(close);
-            window.setTimeout(function () { dismissToast(toast); }, TOAST_MS);
+
+            toast.addEventListener('mouseenter', function () {
+                hovered = true; update();
+            });
+            toast.addEventListener('mouseleave', function () {
+                hovered = false; update();
+            });
+            toast.addEventListener('focusin', function () {
+                focused = true; update();
+            });
+            toast.addEventListener('focusout', function () {
+                focused = false; update();
+            });
+            start();
         });
     }
 

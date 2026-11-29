@@ -45,7 +45,7 @@
 
     <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="false">
         {% for message in messages %}
-        <div class="toast toast--{% if message.level_tag == 'error' %}error{% elif message.level_tag == 'warning' %}warning{% elif message.level_tag == 'success' %}success{% else %}info{% endif %}" data-toast>
+        <div class="toast toast--{% if message.level_tag == 'error' %}error{% elif message.level_tag == 'warning' %}warning{% elif message.level_tag == 'success' %}success{% else %}info{% endif %}"{% if message.level_tag == 'error' %} role="alert"{% endif %} data-toast>
             <span class="toast__text">{{ message }}</span>
         </div>
         {% endfor %}

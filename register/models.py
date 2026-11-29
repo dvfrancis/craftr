@@ -2,9 +2,11 @@ import logging
 
 from django.db import models, transaction
 from django.contrib.auth.models import User
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.core.exceptions import ValidationError
+from storages.backends.s3 import S3Storage
+from storages.utils import clean_name
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +119,88 @@ def create_user_profile(sender, instance, created, raw=False, **kwargs):
     UserProfile.objects.get_or_create(user=instance)
 
 
+def _erase_file(storage, name):
+    """
+    Erase a stored file, including every historical version on S3.
+
+    The bucket is versioned, so storage.delete() only adds a delete marker
+    and leaves the photograph behind as a noncurrent version. For S3 the
+    key's versions are listed and each one is deleted, which makes erasure
+    real. Only versions whose key equals the full key exactly are removed,
+    because the listing is by prefix and profiles/a.webp would otherwise
+    take profiles/a.webp.bak with it. Any other storage falls back to a
+    plain delete. A failure is logged and swallowed: the row change has
+    already happened and an error would not bring the file back.
+
+    Args:
+        storage: The Django storage the file lives in.
+        name (str): The name stored in the database, without AWS_LOCATION.
+
+    Returns:
+        None.
+    """
+    try:
+        if isinstance(storage, S3Storage):
+            # The same key S3Storage.delete() builds, with AWS_LOCATION.
+            key = storage._normalize_name(clean_name(name))
+            for version in storage.bucket.object_versions.filter(
+                Prefix=key
+            ):
+                if version.object_key == key:
+                    version.delete()
+        else:
+            storage.delete(name)
+    except Exception:  # noqa: BLE001 - any storage error is logged
+        logger.exception("Could not delete profile photograph %s", name)
+
+
+def _schedule_erase(storage, name):
+    """
+    Erase a file once the current transaction commits.
+
+    Waiting means a rolled-back change does not lose a photograph that is
+    still in use.
+
+    Args:
+        storage: The Django storage the file lives in.
+        name (str): The stored file name.
+
+    Returns:
+        None.
+    """
+    transaction.on_commit(lambda: _erase_file(storage, name))
+
+
+@receiver(pre_save, sender=UserProfile)
+def delete_replaced_photograph(sender, instance, raw=False, **kwargs):
+    """
+    Remove the old photograph when it is replaced or cleared.
+
+    The privacy policy says a replaced photograph is deleted, but Django
+    never deletes files itself. For an existing row the stored name is
+    compared with the new one, and the old file is erased after commit
+    when they differ. An unchanged name deletes nothing.
+
+    Args:
+        sender: The model class that sent the signal.
+        instance (UserProfile): The profile about to be saved.
+        raw (bool): True while loaddata is replaying a fixture.
+        **kwargs: Additional keyword arguments.
+
+    Returns:
+        None.
+    """
+    if raw or instance.pk is None:
+        return
+    old = (
+        UserProfile.objects.filter(pk=instance.pk)
+        .values_list("photograph", flat=True)
+        .first()
+    )
+    if old and old != (instance.photograph.name or ""):
+        _schedule_erase(instance.photograph.storage, old)
+
+
 @receiver(post_delete, sender=UserProfile)
 def delete_profile_photograph(sender, instance, **kwargs):
     """
@@ -143,14 +227,5 @@ def delete_profile_photograph(sender, instance, **kwargs):
         None.
     """
     photograph = instance.photograph
-    if not photograph:
-        return
-    storage, name = photograph.storage, photograph.name
-
-    def remove_file():
-        try:
-            storage.delete(name)
-        except Exception:  # noqa: BLE001 - any storage error is logged
-            logger.exception("Could not delete profile photograph %s", name)
-
-    transaction.on_commit(remove_file)
+    if photograph:
+        _schedule_erase(photograph.storage, photograph.name)

@@ -3,6 +3,7 @@ from django.contrib.auth import login
 from .forms import UserRegistrationForm, UserProfileForm, UserUpdateForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.utils.http import url_has_allowed_host_and_scheme
 
 
 def register_user(request):
@@ -26,6 +27,14 @@ def register_user(request):
         request.GET.get("next") or
         "account"  # Capture 'next' URL
     )
+    # 'next' is user-controlled; an off-site value would make this view an
+    # open redirect, so anything not on this host falls back to the default.
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = "account"
 
     user_form = UserRegistrationForm()
     profile_form = UserProfileForm()

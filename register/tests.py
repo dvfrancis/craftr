@@ -6,8 +6,10 @@ from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.urls import reverse
+from storages.backends.s3 import S3Storage
 
-from register.models import UserProfile, create_user_profile
+from register.models import UserProfile, _erase_file, create_user_profile
 
 
 class UserProfileSignalTests(TestCase):
@@ -117,6 +119,7 @@ class ProfilePhotographDeletionTests(TestCase):
         return user, profile.photograph.storage, profile.photograph.name
 
     def test_deleting_the_user_deletes_the_photograph(self):
+        """Deleting the user removes the stored photograph."""
         user, storage, name = self._user_with_photograph()
         self.assertTrue(storage.exists(name))
         with self.captureOnCommitCallbacks(execute=True):
@@ -124,6 +127,7 @@ class ProfilePhotographDeletionTests(TestCase):
         self.assertFalse(storage.exists(name))
 
     def test_a_storage_error_does_not_block_deletion(self):
+        """A failing storage delete is logged and the user still goes."""
         user, storage, name = self._user_with_photograph()
         with mock.patch.object(
             storage, "delete", side_effect=OSError("denied")
@@ -134,7 +138,116 @@ class ProfilePhotographDeletionTests(TestCase):
         self.assertFalse(User.objects.filter(pk=user.pk).exists())
 
     def test_a_profile_without_a_photograph_is_deleted_cleanly(self):
+        """A profile with no photograph schedules no storage delete."""
         user = User.objects.create_user("plain", password="x")
         with self.captureOnCommitCallbacks(execute=True) as callbacks:
             user.delete()
         self.assertEqual(callbacks, [])
+
+
+class ProfilePhotographReplacementTests(TestCase):
+    """Replacing or clearing a photograph removes the old file."""
+
+    def _profile(self):
+        """Create a profile holding a stored photograph."""
+        user = User.objects.create_user("swapper", password="x")
+        profile = UserProfile.objects.get(user=user)
+        profile.photograph.save("old.webp", ContentFile(b"old"), save=True)
+        return UserProfile.objects.get(pk=profile.pk)
+
+    def test_replacing_deletes_the_old_file_and_keeps_the_new(self):
+        """The old file is erased after commit; the new one stays."""
+        profile = self._profile()
+        storage, old = profile.photograph.storage, profile.photograph.name
+        with self.captureOnCommitCallbacks(execute=True):
+            profile.photograph.save(
+                "new.webp", ContentFile(b"new"), save=True
+            )
+        self.assertFalse(storage.exists(old))
+        self.assertTrue(storage.exists(profile.photograph.name))
+
+    def test_clearing_deletes_the_old_file(self):
+        """Clearing the field erases the stored file."""
+        profile = self._profile()
+        storage, old = profile.photograph.storage, profile.photograph.name
+        profile.photograph = None
+        with self.captureOnCommitCallbacks(execute=True):
+            profile.save()
+        self.assertFalse(storage.exists(old))
+
+    def test_saving_without_a_change_deletes_nothing(self):
+        """An unchanged photograph schedules no delete."""
+        profile = self._profile()
+        storage, name = profile.photograph.storage, profile.photograph.name
+        profile.location = "Elsewhere"
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            profile.save()
+        self.assertEqual(callbacks, [])
+        self.assertTrue(storage.exists(name))
+
+
+class EraseFileTests(TestCase):
+    """_erase_file removes every version of one S3 key and nothing else."""
+
+    def test_only_exact_key_versions_are_deleted(self):
+        """A longer key sharing the prefix is left alone."""
+        def version(key):
+            return mock.Mock(object_key=key)
+
+        wanted = [version("craftr/profiles/a.webp"),
+                  version("craftr/profiles/a.webp")]
+        other = version("craftr/profiles/a.webp.bak")
+        storage = mock.Mock(spec=S3Storage)
+        storage._normalize_name.return_value = "craftr/profiles/a.webp"
+        storage.bucket.object_versions.filter.return_value = [
+            wanted[0], other, wanted[1]
+        ]
+        _erase_file(storage, "profiles/a.webp")
+        storage.bucket.object_versions.filter.assert_called_once_with(
+            Prefix="craftr/profiles/a.webp"
+        )
+        for v in wanted:
+            v.delete.assert_called_once_with()
+        other.delete.assert_not_called()
+        storage.delete.assert_not_called()
+
+    def test_s3_errors_are_logged_not_raised(self):
+        """A failing version listing is swallowed and logged."""
+        storage = mock.Mock(spec=S3Storage)
+        storage._normalize_name.return_value = "craftr/profiles/a.webp"
+        storage.bucket.object_versions.filter.side_effect = OSError("no")
+        with self.assertLogs("register.models", level="ERROR"):
+            _erase_file(storage, "profiles/a.webp")
+
+
+class RegisterNextRedirectTests(TestCase):
+    """The registration view only honours same-site 'next' targets."""
+
+    def _register(self, next_url):
+        """Post a valid registration carrying the given next value."""
+        return self.client.post(
+            reverse("register"),
+            {
+                "username": "redirector",
+                "password1": "Sturdy-pass-123",
+                "password2": "Sturdy-pass-123",
+                "email": "r@example.com",
+                "location": "Leeds",
+                "experience": "Beginner",
+                "next": next_url,
+            },
+        )
+
+    def test_external_next_falls_back_to_the_default(self):
+        """An off-site next goes to the account page instead."""
+        response = self._register("https://evil.example/phish")
+        self.assertRedirects(
+            response, reverse("account"), fetch_redirect_response=False
+        )
+
+    def test_safe_relative_next_is_honoured(self):
+        """A same-site path is followed."""
+        response = self._register("/diary/")
+        self.assertRedirects(
+            response, "/diary/", fetch_redirect_response=False
+        )

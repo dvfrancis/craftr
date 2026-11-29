@@ -20,7 +20,7 @@ def privacy(request):
     """
     Render the privacy policy page.
 
-    This is a placeholder page; the full policy is written separately.
+    The policy covers the data collected, cookies, analytics and rights.
 
     Args:
         request: The HTTP request object.
