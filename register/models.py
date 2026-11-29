@@ -136,6 +136,9 @@ class UserProfile(models.Model):
 
         Returns:
             None.
+
+        Raises:
+            DatabaseError: If the UPDATE or the row lock fails.
         """
         update_fields = kwargs.get("update_fields")
         if (
@@ -209,6 +212,9 @@ class UserProfile(models.Model):
 
         Returns:
             None.
+
+        Raises:
+            DatabaseError: If the UPDATE fails.
         """
         deferred = self.get_deferred_fields()
         kwargs["update_fields"] = [

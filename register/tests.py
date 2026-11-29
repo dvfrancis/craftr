@@ -1,5 +1,6 @@
 """Tests for the UserProfile model and the signal that maintains it."""
 
+from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
@@ -9,6 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 from django.urls import reverse
 from storages.backends.s3 import S3Storage
 
@@ -378,7 +380,11 @@ class EraseOrphanPhotographsTests(TestCase):
     def setUp(self):
         """Empty the in-memory storage, which outlives each test."""
         storage = UserProfile._meta.get_field("photograph").storage
-        for name in storage.listdir("profiles")[1]:
+        try:
+            names = storage.listdir("profiles")[1]
+        except FileNotFoundError:
+            names = []
+        for name in names:
             storage.delete(f"profiles/{name}")
 
     def _setup(self):
@@ -395,11 +401,40 @@ class EraseOrphanPhotographsTests(TestCase):
         orphan = storage.save("profiles/orphan.webp", ContentFile(b"o"))
         return storage, profile.photograph.name, orphan
 
+    def _later(self):
+        """
+        Patch the command's clock two hours ahead, so files count as old.
+
+        Returns:
+            mock._patch: The started-by-caller patcher.
+        """
+        return mock.patch(
+            "register.management.commands.erase_orphan_photographs"
+            ".timezone.now",
+            return_value=timezone.now() + timedelta(hours=2),
+        )
+
+    def test_a_fresh_orphan_is_not_erased(self):
+        """An upload that may still be committing is left alone."""
+        storage, kept, orphan = self._setup()
+        out = StringIO()
+        call_command("erase_orphan_photographs", stdout=out)
+        self.assertTrue(storage.exists(orphan))
+        self.assertTrue(storage.exists(kept))
+        self.assertIn("Erased 0 orphaned", out.getvalue())
+
+    def test_an_empty_storage_is_a_no_op(self):
+        """A missing profiles folder is not an error."""
+        out = StringIO()
+        call_command("erase_orphan_photographs", "--dry-run", stdout=out)
+        self.assertIn("Would erase 0 orphaned photograph(s).", out.getvalue())
+
     def test_the_orphan_is_deleted_and_the_referenced_file_kept(self):
         """Only the unreferenced file goes."""
         storage, kept, orphan = self._setup()
         out = StringIO()
-        call_command("erase_orphan_photographs", stdout=out)
+        with self._later():
+            call_command("erase_orphan_photographs", stdout=out)
         self.assertFalse(storage.exists(orphan))
         self.assertTrue(storage.exists(kept))
         self.assertIn("Erased 1 orphaned", out.getvalue())
@@ -408,7 +443,10 @@ class EraseOrphanPhotographsTests(TestCase):
         """--dry-run lists the orphan and leaves it in place."""
         storage, kept, orphan = self._setup()
         out = StringIO()
-        call_command("erase_orphan_photographs", "--dry-run", stdout=out)
+        with self._later():
+            call_command(
+                "erase_orphan_photographs", "--dry-run", stdout=out
+            )
         self.assertTrue(storage.exists(orphan))
         self.assertTrue(storage.exists(kept))
         self.assertIn(orphan, out.getvalue())

@@ -63,11 +63,11 @@
         document.cookie = expired + '; domain=' + window.location.hostname;
     }
 
-    // True once this page load has cleared the analytics cookies. A _ga
-    // cookie set on a parent domain cannot be removed from here, so it
-    // is still listed after the deletion; without this flag every page
-    // load would try, and fail, to delete it again. A cookie that
-    // survives is expected, not an error.
+    // True once this page load has cleared the analytics cookies. It
+    // only stops repeat attempts within one page load. A _ga cookie set
+    // on a parent domain cannot be removed from here, so it is retried
+    // once on each page load, which is harmless; a cookie that survives
+    // is expected, not an error.
     var analyticsCookiesCleared = false;
 
     /**

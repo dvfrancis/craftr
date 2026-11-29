@@ -1,12 +1,19 @@
 """Erase profile photographs that no profile refers to any more."""
 
+from datetime import timedelta
+
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from storages.backends.s3 import S3Storage
 from storages.utils import clean_name
 
 from register.models import UserProfile, _erase_file
 
 PREFIX = "profiles"
+
+# An upload writes the file before the profile row commits, so a file
+# younger than this may simply not be referenced yet.
+MIN_AGE = timedelta(hours=1)
 
 
 class Command(BaseCommand):
@@ -16,7 +23,8 @@ class Command(BaseCommand):
     Photographs orphaned before erasure was added, and ones whose erasure
     failed (logged as photograph_erase_failed), are still in the bucket.
     Running this finds them by listing the profiles/ prefix and erases
-    every version of each. It is safe to repeat.
+    every version of each. Objects under an hour old are skipped, as their
+    upload may not have committed yet. It is safe to repeat.
     """
 
     help = (
@@ -42,31 +50,45 @@ class Command(BaseCommand):
 
     def _stored_names(self, storage):
         """
-        List the names of every stored photograph.
+        List every stored photograph with when it was last modified.
 
         Args:
             storage: The storage the photograph field uses.
 
         Returns:
-            set: Names as the database would hold them, such as
-            profiles/a.webp.
+            dict: Names as the database would hold them, such as
+            profiles/a.webp, mapped to the newest modification time of
+            any version. Empty when nothing has ever been stored.
+
+        Raises:
+            botocore.exceptions.ClientError: If S3 refuses the listing.
         """
         if isinstance(storage, S3Storage):
             # The listing includes noncurrent versions, so a key whose
             # current version is a delete marker is still found.
             prefix = storage._normalize_name(clean_name(PREFIX + "/"))
             location = storage.location.strip("/")
-            names = set()
+            names = {}
             for version in storage.bucket.object_versions.filter(
                 Prefix=prefix
             ):
                 key = version.object_key
                 if location and key.startswith(location + "/"):
                     key = key[len(location) + 1:]
-                names.add(key)
+                newest = names.get(key)
+                if newest is None or version.last_modified > newest:
+                    names[key] = version.last_modified
             return names
+        try:
+            files = storage.listdir(PREFIX)[1]
+        except FileNotFoundError:
+            # Nothing has been uploaded yet, so the folder does not exist.
+            return {}
         return {
-            f"{PREFIX}/{name}" for name in storage.listdir(PREFIX)[1]
+            f"{PREFIX}/{name}": storage.get_modified_time(
+                f"{PREFIX}/{name}"
+            )
+            for name in files
         }
 
     def handle(self, *args, **options):
@@ -82,6 +104,11 @@ class Command(BaseCommand):
         """
         field = UserProfile._meta.get_field("photograph")
         storage = field.storage
+        # List before reading the references. Listing second would let an
+        # upload that commits in between show up as stored but not yet
+        # referenced, and erase a photograph a profile is about to use.
+        stored = self._stored_names(storage)
+        cutoff = timezone.now() - MIN_AGE
         referenced = {
             clean_name(name)
             for name in UserProfile.objects.exclude(photograph="")
@@ -90,8 +117,8 @@ class Command(BaseCommand):
         }
         orphans = sorted(
             name
-            for name in self._stored_names(storage)
-            if clean_name(name) not in referenced
+            for name, modified in stored.items()
+            if clean_name(name) not in referenced and modified <= cutoff
         )
         dry_run = options["dry_run"]
         for name in orphans:
