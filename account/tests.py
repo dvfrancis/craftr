@@ -3,6 +3,7 @@
 import datetime
 
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.test import TestCase
 from django.urls import reverse
 
@@ -130,6 +131,11 @@ class UpdateProfilePreviewTests(TestCase):
         from django.core.files.uploadedfile import SimpleUploadedFile
 
         user = User.objects.create_user("previewer", password="pw")
+        profile = user.profile
+        profile.photograph.save(
+            "saved.gif", ContentFile(b"saved"), save=True
+        )
+        saved_url = profile.photograph.url
         self.client.force_login(user)
         upload = SimpleUploadedFile(
             "new.gif",
@@ -149,4 +155,8 @@ class UpdateProfilePreviewTests(TestCase):
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, "Current profile photo")
+        self.assertContains(
+            response,
+            f'<img src="{saved_url}" alt="Current profile photo"',
+        )
+        self.assertNotContains(response, "new.gif")

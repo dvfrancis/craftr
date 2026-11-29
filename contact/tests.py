@@ -101,11 +101,13 @@ class ContactFormTests(TestCase):
         self.assertContains(response, 'id="id_email_error"', count=1)
 
     def test_two_errors_on_a_field_share_one_error_container(self):
-        """The error id appears once per field, not once per error."""
+        """An email that is too long and malformed gives two errors."""
         response = self.client.post(
-            self.url, {**VALID, "first_name": "x" * 101}
+            self.url, {**VALID, "email": "x" * 300}
         )
-        self.assertContains(response, 'id="id_first_name_error"', count=1)
+        self.assertEqual(len(response.context["form"].errors["email"]), 2)
+        self.assertContains(response, 'id="id_email_error"', count=1)
+        self.assertContains(response, 'class="error-text"', count=2)
 
     def test_missing_fields_are_rejected(self):
         """Every field on the form is required."""

@@ -16,7 +16,8 @@ logger = logging.getLogger(__name__)
 # infra/media-permissions.yaml grants all three. Until that stack is
 # applied every erase is denied. Failures are logged,
 # not raised, so the keys that were left behind can be found by searching
-# the logs for photograph_erase_failed.
+# the logs for photograph_erase_failed. They are orphans, so run
+# erase_orphan_photographs to retry them.
 
 # Define the choices for experience levels
 BEGINNER = 'Beginner'
@@ -137,6 +138,22 @@ class UserProfile(models.Model):
             None.
         """
         update_fields = kwargs.get("update_fields")
+        if (
+            update_fields is not None
+            and "photograph" in update_fields
+            and not self._photograph_changed()
+        ):
+            # Asking to write a photograph this instance never assigned
+            # would write back the name it loaded. If another instance has
+            # replaced and erased that file since, the row would point at
+            # nothing, or erase the replacement. Drop it from the write.
+            update_fields = [
+                name for name in update_fields if name != "photograph"
+            ]
+            if not update_fields:
+                # Django also returns without writing for an empty list.
+                return
+            kwargs["update_fields"] = update_fields
         if update_fields is not None:
             writes_photograph = "photograph" in update_fields
         else:
@@ -213,6 +230,11 @@ class UserProfile(models.Model):
             # The row has gone. A normal save re-creates it, as an
             # unchanged save always did before.
             del kwargs["update_fields"]
+            # post_delete has already erased the file this instance still
+            # names, so re-inserting the name would leave a row pointing at
+            # nothing. The photograph was erased with the row, so the
+            # re-created one starts without it.
+            self.photograph = ""
             super().save(**kwargs)
             self._record_photograph()
 
@@ -310,7 +332,8 @@ def _erase_file(storage, name):
     because the listing is by prefix and profiles/a.webp would otherwise
     take profiles/a.webp.bak with it. Any other storage falls back to a
     plain delete. A failure is logged and swallowed: the row change has
-    already happened and an error would not bring the file back.
+    already happened and an error would not bring the file back. The file
+    is then an orphan, and `manage.py erase_orphan_photographs` retries it.
 
     Args:
         storage: The Django storage the file lives in.

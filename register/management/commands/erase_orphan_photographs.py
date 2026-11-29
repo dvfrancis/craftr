@@ -1,0 +1,102 @@
+"""Erase profile photographs that no profile refers to any more."""
+
+from django.core.management.base import BaseCommand
+from storages.backends.s3 import S3Storage
+from storages.utils import clean_name
+
+from register.models import UserProfile, _erase_file
+
+PREFIX = "profiles"
+
+
+class Command(BaseCommand):
+    """
+    Erase stored photographs that no UserProfile references.
+
+    Photographs orphaned before erasure was added, and ones whose erasure
+    failed (logged as photograph_erase_failed), are still in the bucket.
+    Running this finds them by listing the profiles/ prefix and erases
+    every version of each. It is safe to repeat.
+    """
+
+    help = (
+        "Erase every stored profile photograph that no profile references "
+        "(use --dry-run to list them only)."
+    )
+
+    def add_arguments(self, parser):
+        """
+        Register the command's options.
+
+        Args:
+            parser (CommandParser): The parser to add options to.
+
+        Returns:
+            None.
+        """
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Print the orphaned keys without erasing them.",
+        )
+
+    def _stored_names(self, storage):
+        """
+        List the names of every stored photograph.
+
+        Args:
+            storage: The storage the photograph field uses.
+
+        Returns:
+            set: Names as the database would hold them, such as
+            profiles/a.webp.
+        """
+        if isinstance(storage, S3Storage):
+            # The listing includes noncurrent versions, so a key whose
+            # current version is a delete marker is still found.
+            prefix = storage._normalize_name(clean_name(PREFIX + "/"))
+            location = storage.location.strip("/")
+            names = set()
+            for version in storage.bucket.object_versions.filter(
+                Prefix=prefix
+            ):
+                key = version.object_key
+                if location and key.startswith(location + "/"):
+                    key = key[len(location) + 1:]
+                names.add(key)
+            return names
+        return {
+            f"{PREFIX}/{name}" for name in storage.listdir(PREFIX)[1]
+        }
+
+    def handle(self, *args, **options):
+        """
+        Find and erase the orphaned photographs.
+
+        Args:
+            *args: Unused positional arguments.
+            **options: Parsed options, including dry_run.
+
+        Returns:
+            None.
+        """
+        field = UserProfile._meta.get_field("photograph")
+        storage = field.storage
+        referenced = {
+            clean_name(name)
+            for name in UserProfile.objects.exclude(photograph="")
+            .exclude(photograph__isnull=True)
+            .values_list("photograph", flat=True)
+        }
+        orphans = sorted(
+            name
+            for name in self._stored_names(storage)
+            if clean_name(name) not in referenced
+        )
+        dry_run = options["dry_run"]
+        for name in orphans:
+            self.stdout.write(name)
+            if not dry_run:
+                _erase_file(storage, name)
+        verb = "Would erase" if dry_run else "Erased"
+        self.stdout.write(f"{verb} {len(orphans)} orphaned photograph(s).")

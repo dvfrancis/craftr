@@ -139,6 +139,12 @@ The bucket policy is in that same file for the same reason. S3 allows one
 policy document per bucket, so `infra/media-cdn.yaml` here declares none;
 adding a distribution means editing the other repository.
 
+`python3 manage.py erase_orphan_photographs` (with `--dry-run` to preview)
+erases every object under `profiles/` that no `UserProfile` references, which
+covers photographs orphaned before erasure existed and erasures that failed.
+It needs the IAM stack applied (it lists versions); run it once after deploy
+and again after any `photograph_erase_failed` log line.
+
 The folder holds only genuinely uploaded content. Decorative images (page
 backgrounds, the six landing-page photographs, the logo, and the three
 placeholder images) live in `craftr/static/craftr/images/` and are served by

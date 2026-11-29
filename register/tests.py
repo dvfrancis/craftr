@@ -1,9 +1,12 @@
 """Tests for the UserProfile model and the signal that maintains it."""
 
+from io import StringIO
 from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
@@ -110,7 +113,12 @@ class ProfilePhotographDeletionTests(TestCase):
     """Deleting an account removes its profile photograph from storage."""
 
     def _user_with_photograph(self):
-        """Create a user whose profile has a stored photograph."""
+        """
+        Create a user whose profile has a stored photograph.
+
+        Returns:
+            tuple: The user, the photograph's storage and its stored name.
+        """
         user = User.objects.create_user("snapper", password="x")
         profile = UserProfile.objects.get(user=user)
         profile.photograph.save(
@@ -152,14 +160,27 @@ class ProfilePhotographReplacementTests(TestCase):
     """Replacing or clearing a photograph removes the old file."""
 
     def _profile(self):
-        """Create a profile holding a stored photograph."""
+        """
+        Create a profile holding a stored photograph.
+
+        Returns:
+            UserProfile: The profile, freshly loaded from the database.
+        """
         user = User.objects.create_user("swapper", password="x")
         profile = UserProfile.objects.get(user=user)
         profile.photograph.save("old.webp", ContentFile(b"old"), save=True)
         return UserProfile.objects.get(pk=profile.pk)
 
     def _stored_name(self, profile):
-        """Return the photograph name the row holds now."""
+        """
+        Return the photograph name the row holds now.
+
+        Args:
+            profile (UserProfile): Any instance of the profile to look up.
+
+        Returns:
+            str: The name stored in the database, read afresh.
+        """
         return UserProfile.objects.get(pk=profile.pk).photograph.name
 
     def test_replacing_deletes_the_old_file_and_keeps_the_new(self):
@@ -287,14 +308,21 @@ class ProfilePhotographReplacementTests(TestCase):
         self.assertEqual(self._stored_name(profile), stored)
 
     def test_an_unchanged_save_recreates_a_deleted_row(self):
-        """A save after the row was deleted re-creates it, as before."""
+        """A re-created row has no photograph, as its file was erased."""
         user = User.objects.create_user("phoenix", password="x")
         profile = UserProfile.objects.get(user=user)
-        UserProfile.objects.filter(pk=profile.pk).delete()
+        profile.photograph.save("p.webp", ContentFile(b"p"), save=True)
+        profile = UserProfile.objects.get(pk=profile.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            UserProfile.objects.filter(pk=profile.pk).delete()
+        self.assertFalse(profile.photograph.storage.exists(
+            profile.photograph.name
+        ))
         profile.location = "Derby"
         profile.save()
         row = UserProfile.objects.get(pk=profile.pk)
         self.assertEqual(row.location, "Derby")
+        self.assertFalse(row.photograph)
 
     def test_force_insert_on_a_new_instance(self):
         """force_insert still inserts a new profile."""
@@ -304,20 +332,87 @@ class ProfilePhotographReplacementTests(TestCase):
         profile.save(force_insert=True)
         self.assertTrue(UserProfile.objects.filter(user=user).exists())
 
+    def test_a_stale_save_naming_photograph_keeps_the_current_file(self):
+        """update_fields naming an untouched photograph does not write it."""
+        a = self._profile()
+        storage = a.photograph.storage
+        b = UserProfile.objects.get(pk=a.pk)
+        with self.captureOnCommitCallbacks(execute=True):
+            b.photograph.save("y.webp", ContentFile(b"y"), save=True)
+        y = b.photograph.name
+        a.location = "Elsewhere"
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            a.save(update_fields=["location", "photograph"])
+        self.assertEqual(callbacks, [])
+        row = UserProfile.objects.get(pk=a.pk)
+        self.assertEqual(row.photograph.name, y)
+        self.assertTrue(storage.exists(y))
+        self.assertEqual(row.location, "Elsewhere")
+
+    def test_update_fields_of_only_an_untouched_photograph_is_a_noop(self):
+        """Nothing is written when the sole field is an untouched photo."""
+        profile = self._profile()
+        profile.location = "Elsewhere"
+        profile.save(update_fields=["photograph"])
+        row = UserProfile.objects.get(pk=profile.pk)
+        self.assertNotEqual(row.location, "Elsewhere")
+
     def test_a_failed_upload_keeps_the_old_file(self):
         """If the new file cannot be stored, the old one survives."""
         profile = self._profile()
         storage, old = profile.photograph.storage, profile.photograph.name
+        profile.photograph = SimpleUploadedFile("new.webp", b"new")
         with mock.patch.object(
             storage, "_save", side_effect=OSError("full")
         ):
             with self.captureOnCommitCallbacks(execute=True):
                 with self.assertRaises(OSError):
-                    profile.photograph.save(
-                        "new.webp", ContentFile(b"new"), save=True
-                    )
+                    profile.save()
         self.assertTrue(storage.exists(old))
         self.assertEqual(self._stored_name(profile), old)
+
+
+class EraseOrphanPhotographsTests(TestCase):
+    """The erase_orphan_photographs command removes unreferenced files."""
+
+    def setUp(self):
+        """Empty the in-memory storage, which outlives each test."""
+        storage = UserProfile._meta.get_field("photograph").storage
+        for name in storage.listdir("profiles")[1]:
+            storage.delete(f"profiles/{name}")
+
+    def _setup(self):
+        """
+        Store one referenced photograph and one orphan.
+
+        Returns:
+            tuple: The storage, the referenced name and the orphan name.
+        """
+        user = User.objects.create_user("keeper", password="x")
+        profile = UserProfile.objects.get(user=user)
+        profile.photograph.save("kept.webp", ContentFile(b"k"), save=True)
+        storage = profile.photograph.storage
+        orphan = storage.save("profiles/orphan.webp", ContentFile(b"o"))
+        return storage, profile.photograph.name, orphan
+
+    def test_the_orphan_is_deleted_and_the_referenced_file_kept(self):
+        """Only the unreferenced file goes."""
+        storage, kept, orphan = self._setup()
+        out = StringIO()
+        call_command("erase_orphan_photographs", stdout=out)
+        self.assertFalse(storage.exists(orphan))
+        self.assertTrue(storage.exists(kept))
+        self.assertIn("Erased 1 orphaned", out.getvalue())
+
+    def test_a_dry_run_deletes_nothing(self):
+        """--dry-run lists the orphan and leaves it in place."""
+        storage, kept, orphan = self._setup()
+        out = StringIO()
+        call_command("erase_orphan_photographs", "--dry-run", stdout=out)
+        self.assertTrue(storage.exists(orphan))
+        self.assertTrue(storage.exists(kept))
+        self.assertIn(orphan, out.getvalue())
+        self.assertIn("Would erase 1", out.getvalue())
 
 
 class EraseFileTests(TestCase):
@@ -362,7 +457,15 @@ class RegisterNextRedirectTests(TestCase):
     """The registration view only honours same-site 'next' targets."""
 
     def _register(self, next_url):
-        """Post a valid registration carrying the given next value."""
+        """
+        Post a valid registration carrying the given next value.
+
+        Args:
+            next_url (str): The value to send as the next field.
+
+        Returns:
+            HttpResponse: The view's response.
+        """
         return self.client.post(
             reverse("register"),
             {
