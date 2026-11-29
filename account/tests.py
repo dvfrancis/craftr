@@ -51,11 +51,18 @@ class UserDetailsViewTests(TestCase):
 
     def test_delete_control_shows_for_a_user_without_a_profile(self):
         """A missing profile row must not hide the delete control."""
-        # A queryset delete avoids saving the user, which would make the
-        # post_save signal recreate the profile.
+        # force_login saves the user (update_last_login), and the post_save
+        # signal would recreate a profile deleted beforehand, so delete it
+        # afterwards. A queryset delete does not save the user.
+        self.client.force_login(self.user)
         UserProfile.objects.filter(user=self.user).delete()
-        self.client.force_login(User.objects.get(pk=self.user.pk))
+        self.assertFalse(
+            UserProfile.objects.filter(user=self.user).exists()
+        )
         response = self.client.get(reverse("account"))
+        self.assertContains(
+            response, "No additional profile information is available."
+        )
         self.assertContains(response, 'action="%s"' % reverse(
             "delete_account"))
         self.assertContains(response, 'id="delete-dialog"')

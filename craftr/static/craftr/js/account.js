@@ -27,9 +27,16 @@
             });
         });
 
-        // A click on the backdrop lands on the dialog element itself.
+        // A click on the backdrop reports the dialog as its target, and so
+        // does one in the dialog's own padding, so compare the position
+        // with the dialog's box instead.
         dialog.addEventListener('click', function (event) {
-            if (event.target === dialog) {
+            var box = dialog.getBoundingClientRect();
+            var outside = event.clientX < box.left
+                || event.clientX > box.right
+                || event.clientY < box.top
+                || event.clientY > box.bottom;
+            if (event.target === dialog && outside) {
                 dialog.close();
             }
         });

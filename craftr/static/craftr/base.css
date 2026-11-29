@@ -643,7 +643,7 @@ a.die { color: var(--on-vinyl); }
     justify-items: end;
     pointer-events: none;
 }
-.toast-live, .toast-source {
+.toast-stack, .toast-source {
     display: grid;
     gap: var(--space-3);
     justify-items: end;
@@ -652,7 +652,22 @@ a.die { color: var(--on-vinyl); }
     padding: 0;
     list-style: none;
 }
-.toast-live:empty { display: none; }
+/* The live regions hold only the message text for assistive technology.
+   They must stay rendered (never display: none or visibility: hidden) or
+   screen readers do not register them and miss what is inserted later,
+   so they are clipped to nothing instead. */
+.toast-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
 /* Without JavaScript the source list is the only copy of the messages, so
    it stays visible; base.js moves them into the live regions otherwise. */
 .js .toast-source { display: none; }

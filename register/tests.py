@@ -386,6 +386,10 @@ class EraseOrphanPhotographsTests(TestCase):
             names = []
         for name in names:
             storage.delete(f"profiles/{name}")
+        try:
+            storage.delete("profiles/nested/deep/orphan.webp")
+        except OSError:
+            pass
 
     def _setup(self):
         """
@@ -438,6 +442,20 @@ class EraseOrphanPhotographsTests(TestCase):
         self.assertFalse(storage.exists(orphan))
         self.assertTrue(storage.exists(kept))
         self.assertIn("Erased 1 orphaned", out.getvalue())
+
+    def test_a_nested_orphan_is_found_and_erased(self):
+        """Files in subdirectories of profiles/ are listed too."""
+        storage, kept, orphan = self._setup()
+        nested = storage.save(
+            "profiles/nested/deep/orphan.webp", ContentFile(b"n")
+        )
+        out = StringIO()
+        with self._later():
+            call_command("erase_orphan_photographs", stdout=out)
+        self.assertFalse(storage.exists(nested))
+        self.assertFalse(storage.exists(orphan))
+        self.assertTrue(storage.exists(kept))
+        self.assertIn("Erased 2 orphaned", out.getvalue())
 
     def test_a_dry_run_deletes_nothing(self):
         """--dry-run lists the orphan and leaves it in place."""

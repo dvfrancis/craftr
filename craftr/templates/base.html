@@ -43,9 +43,11 @@
         </nav>
     </header>
 
-    {% comment %}The live regions render empty and base.js moves each message into one
-       after load, because screen readers often skip content that was already
-       in a live region when the page arrived. The list is the data source,
+    {% comment %}The live regions render empty and base.js inserts each message's
+       text into one after load, because screen readers often skip content that
+       was already in a live region when the page arrived. They are visually
+       hidden and hold text only; the visible toast cards (with their dismiss
+       buttons) go in .toast-stack, outside them. The list is the data source,
        and also what visitors without JavaScript read, since .js hides it.{% endcomment %}
     <div class="toast-region">
         <ul class="toast-source" id="toast-source">
@@ -55,6 +57,7 @@
             </li>
             {% endfor %}
         </ul>
+        <div class="toast-stack" id="toast-stack"></div>
         <div class="toast-live" id="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
         <div class="toast-live" id="toast-region-alert" role="alert" aria-atomic="false"></div>
     </div>

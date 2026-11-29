@@ -179,18 +179,23 @@
     /**
      * Dismiss a toast with a short fade.
      * @param {HTMLElement} toast The toast element.
+     * @param {HTMLElement} announcement Its text copy in a live region.
      */
-    function dismissToast(toast) {
+    function dismissToast(toast, announcement) {
         toast.classList.add('is-leaving');
-        window.setTimeout(function () { toast.remove(); }, 320);
+        window.setTimeout(function () {
+            toast.remove();
+            announcement.remove();
+        }, 320);
     }
 
     /**
      * Add a close button, hover and focus pause, and an auto-dismiss
-     * timer to a toast that is already in a live region.
+     * timer to a visible toast.
      * @param {HTMLElement} toast The toast element.
+     * @param {HTMLElement} announcement Its text copy in a live region.
      */
-    function activateToast(toast) {
+    function activateToast(toast, announcement) {
         var timer = null;
         var hovered = false;
         var focused = false;
@@ -198,7 +203,7 @@
         function start() {
             window.clearTimeout(timer);
             timer = window.setTimeout(function () {
-                dismissToast(toast);
+                dismissToast(toast, announcement);
             }, TOAST_MS);
         }
         function update() {
@@ -214,7 +219,9 @@
         close.className = 'toast__close';
         close.setAttribute('aria-label', 'Dismiss message');
         close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-        close.addEventListener('click', function () { dismissToast(toast); });
+        close.addEventListener('click', function () {
+            dismissToast(toast, announcement);
+        });
         toast.appendChild(close);
 
         toast.addEventListener('mouseenter', function () {
@@ -233,18 +240,23 @@
     }
 
     /**
-     * Move the server-rendered messages into the live regions.
+     * Turn the server-rendered messages into toasts and announcements.
      *
-     * The regions are empty on load. Screen readers often ignore text that
-     * was already in a live region when the page arrived, so each message
-     * is inserted a moment later, which they do announce. Errors go to the
-     * assertive role="alert" region, everything else to role="status".
+     * The live regions are empty, visually hidden and text-only. Screen
+     * readers often ignore text that was already in a live region when the
+     * page arrived, so each message's text is inserted a moment later,
+     * which they do announce. Errors go to the assertive role="alert"
+     * region, everything else to role="status". The visible card, with its
+     * dismiss button, lives in the separate .toast-stack so the button is
+     * never part of the announced text; the card's own text is aria-hidden
+     * so it is not read twice.
      */
     function initToasts() {
         var source = document.getElementById('toast-source');
         var polite = document.getElementById('toast-region');
         var assertive = document.getElementById('toast-region-alert');
-        if (!source || !polite || !assertive) { return; }
+        var stack = document.getElementById('toast-stack');
+        if (!source || !polite || !assertive || !stack) { return; }
 
         var items = Array.prototype.slice.call(
             source.querySelectorAll('[data-toast-source]')
@@ -253,12 +265,19 @@
 
         window.setTimeout(function () {
             items.forEach(function (item) {
-                var toast = item.cloneNode(true);
-                toast.removeAttribute('data-toast-source');
+                var toast = document.createElement('div');
+                toast.className = item.className;
                 toast.setAttribute('data-toast', '');
+                var text = item.querySelector('.toast__text');
+                var card = text.cloneNode(true);
+                card.setAttribute('aria-hidden', 'true');
+                toast.appendChild(card);
                 var isError = toast.classList.contains('toast--error');
-                (isError ? assertive : polite).appendChild(toast);
-                activateToast(toast);
+                var announcement = document.createElement('div');
+                announcement.textContent = text.textContent;
+                (isError ? assertive : polite).appendChild(announcement);
+                stack.appendChild(toast);
+                activateToast(toast, announcement);
             });
             source.remove();
         }, TOAST_ANNOUNCE_MS);

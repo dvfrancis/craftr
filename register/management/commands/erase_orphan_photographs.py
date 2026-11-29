@@ -79,17 +79,23 @@ class Command(BaseCommand):
                 if newest is None or version.last_modified > newest:
                     names[key] = version.last_modified
             return names
-        try:
-            files = storage.listdir(PREFIX)[1]
-        except FileNotFoundError:
-            # Nothing has been uploaded yet, so the folder does not exist.
-            return {}
-        return {
-            f"{PREFIX}/{name}": storage.get_modified_time(
-                f"{PREFIX}/{name}"
-            )
-            for name in files
-        }
+        names = {}
+        pending = [PREFIX]
+        while pending:
+            folder = pending.pop()
+            try:
+                directories, files = storage.listdir(folder)
+            except FileNotFoundError:
+                # Nothing has been uploaded yet, so the folder does not
+                # exist.
+                continue
+            # S3 lists every key under the prefix however deep, so walk
+            # subdirectories too and both backends find the same files.
+            pending.extend(f"{folder}/{name}" for name in directories)
+            for name in files:
+                path = f"{folder}/{name}"
+                names[path] = storage.get_modified_time(path)
+        return names
 
     def handle(self, *args, **options):
         """
