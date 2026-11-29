@@ -1,9 +1,36 @@
-{% load static %}<!DOCTYPE html>
+{% load static seo_tags %}<!DOCTYPE html>
 <html lang="en-GB" class="no-js">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="author" content="Dominic Francis">
+
+    {% comment %}Each page overrides these two blocks rather than writing its
+       own tags, so the Open Graph copy below can never disagree with the
+       title and description a search engine reads. They are captured
+       because a block can only be rendered once.{% endcomment %}
+    {% capture as page_title %}{% block title %}Craftr 2025{% endblock %}{% endcapture %}
+    {% capture as page_description %}{% block meta_description %}Craftr 2025 is a free, online, three-day digital crafting event.{% endblock %}{% endcapture %}
+    <title>{{ page_title }}</title>
+    <meta name="description" content="{{ page_description }}">
+
+    {% block seo_meta %}
+    {% comment %}Query strings are left out of the canonical on purpose, so
+       ?next= and tracking parameters all consolidate on one address. The
+       origin is settings.SITE_URL, not the Host header, so every alias names
+       the same address. 404.html empties this block: an error page has no
+       address worth declaring.{% endcomment %}
+    <link rel="canonical" href="{{ site_url }}{{ canonical_path|default:request.path }}">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Craftr">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:title" content="{{ page_title }}">
+    <meta property="og:description" content="{{ page_description }}">
+    <meta property="og:url" content="{{ site_url }}{{ canonical_path|default:request.path }}">
+    <meta property="og:image" content="{% block og_image %}{{ default_og_image }}{% endblock %}">
+    <meta name="twitter:card" content="summary_large_image">
+    {% endblock %}
 
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'craftr/favicon.ico' %}">
 
@@ -16,6 +43,8 @@
     {% block extra_css %}{% endblock %}
 
     {% block head %}{% endblock %}
+
+    {% if json_ld %}<script type="application/ld+json">{{ json_ld }}</script>{% endif %}
 </head>
 
 <body data-ga-id="G-KQEX5744PM">

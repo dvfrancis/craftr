@@ -2,4 +2,4 @@ User-agent: *
 Disallow: /admin/
 Disallow: /account/
 
-Sitemap: https://{{ request.get_host }}{% url 'django.contrib.sitemaps.views.sitemap' %}
+Sitemap: {{ site_url }}{% url 'django.contrib.sitemaps.views.sitemap' %}

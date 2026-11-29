@@ -6,13 +6,11 @@
 <link rel="stylesheet" href="{% static 'craftr/css/details.css' %}">
 {% endblock %}
 
+{% block title %}{{ event_class.class_title }} | Craftr 2025{% endblock %}
+{% block meta_description %}{{ meta_description }}{% endblock %}
+{% block og_image %}{{ og_image }}{% endblock %}
+
 {% block head %}
-
-<title>Class Details | Craftr 2025</title>
-
-<!-- Page-specific Meta Tags -->
-<meta name="description"
-  content="Explore all the details about Craftr 2025, including crafting class schedules, instructor biographies, and key event highlights.">
 
 <meta name="keywords"
   content="Craftr Event Details, Digital Crafting Classes, Instructor Biographies, Crafting Techniques, Cricut, Silhouette, 3D Printing, Laser Cutting">
@@ -24,8 +22,7 @@
 <div class="container details">
   <!-- Page explanation -->
   <header class="details__intro">
-    <h1 class="page-title">Class Details</h1>
-    <h2 class="page-intro">Explore the Craftr 2025 experience</h2>
+    <p class="page-intro">Explore the Craftr 2025 experience</p>
     <p class="details__lead">Dive into all the details, including expert-led sessions, instructor biographies, and crafting techniques covered at the event.</p>
     <p class="details__lead">Whether you're a beginner or advanced crafter, there's something exciting for you!</p>
   </header>
@@ -38,7 +35,7 @@
       <img src="{% if event_class.class_image %}{{ event_class.class_image.url }}{% else %}{{ class_placeholder }}{% endif %}"
         alt="Class Image" class="details__photo" width="720" height="480">
       <div class="sticker-panel__head">
-        <h2 id="class-title" class="details__title">{{ event_class.class_title }}</h2>
+        <h1 id="class-title" class="details__title">{{ event_class.class_title }}</h1>
         <p class="details__badges">
           <span class="badge badge--level badge--{{ event_class.difficulty|lower }}">{{ event_class.difficulty }}</span>
         </p>
@@ -58,7 +55,7 @@
             <dd>{{ event_class.difficulty }}</dd>
           </div>
         </dl>
-        <h3 class="details__subhead">Overview</h3>
+        <h2 class="details__subhead">Overview</h2>
         <p>{{ event_class.class_description }}</p>
       </div>
     </section>
