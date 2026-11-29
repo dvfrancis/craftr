@@ -1,5 +1,8 @@
 from pathlib import Path
 import os
+from urllib.parse import urlsplit
+
+from django.core.exceptions import ImproperlyConfigured
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -60,6 +63,14 @@ ALLOWED_HOSTS = [
 SITE_URL = os.environ.get(
     "SITE_URL", "https://craftr.dominicfrancis.co.uk"
 ).rstrip("/")
+# A bare host, copied in the ALLOWED_HOSTS style, would give relative
+# canonicals and "://" sitemap entries without any error, so fail at start.
+_site = urlsplit(SITE_URL)
+if _site.scheme not in ("http", "https") or not _site.netloc or _site.path:
+    raise ImproperlyConfigured(
+        "SITE_URL must be a scheme and host only, such as "
+        "https://craftr.dominicfrancis.co.uk"
+    )
 
 
 INSTALLED_APPS = [

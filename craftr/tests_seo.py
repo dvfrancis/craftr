@@ -69,6 +69,12 @@ class JsonLdTests(SimpleTestCase):
             seo.truncate_description(text), "a" * 148 + " vinyl…"
         )
 
+    def test_cut_before_an_apostrophe_drops_the_partial_word(self):
+        """A cut inside "can't" never leaves "can"."""
+        # The apostrophe sits at index 154.
+        text = "a" * 150 + " can't stop now"
+        self.assertEqual(seo.truncate_description(text), "a" * 150 + "…")
+
     def test_text_of_exactly_the_limit_is_kept(self):
         """Nothing is cut when the text already fits."""
         self.assertEqual(seo.truncate_description("a" * 155), "a" * 155)
@@ -167,6 +173,17 @@ class SeoPageTests(TestCase):
             fetch_redirect_response=False,
         )
         self.assertFalse(Enrolment.objects.exists())
+
+    def test_zero_padded_class_url_declares_the_normal_canonical(self):
+        """/details/05/ and /details/5/ name one canonical address."""
+        padded = "/details/0{}/".format(self.event_class.id)
+        response = self.client.get(padded)
+        self.assertContains(
+            response,
+            '<link rel="canonical" href="https://craftr.example{}">'.format(
+                self.class_url
+            ),
+        )
 
     def test_home_event_dates_follow_the_diary(self):
         """The Event spans the first to the last EventDay."""

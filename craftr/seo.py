@@ -43,6 +43,8 @@ EVENT_END = "2025-04-23"
 DEFAULT_SOCIAL_IMAGE = "craftr/images/workshop-cricut-machine-basics.webp"
 DESCRIPTION_LIMIT = 155
 
+_WORD_ENDS = frozenset(" .,;:!?)")
+
 ONLINE_MODE = "https://schema.org/OnlineEventAttendanceMode"
 SCHEDULED = "https://schema.org/EventScheduled"
 
@@ -95,10 +97,10 @@ def truncate_description(text, limit=DESCRIPTION_LIMIT):
     if len(clean) <= limit:
         return clean
     cut = clean[:limit - 1]
-    # A cut that lands exactly before a space already ends on a whole word.
-    # Punctuation there counts too: "vinyl." cut before the stop keeps
-    # "vinyl" whole.
-    if clean[limit - 1].isalnum() and " " in cut:
+    # A cut that lands before a space or a sentence mark already ends on a
+    # whole word: "vinyl." cut before the stop keeps "vinyl". An apostrophe
+    # or hyphen does not, or "can't" would be published as "can…".
+    if clean[limit - 1] not in _WORD_ENDS and " " in cut:
         cut = cut.rsplit(" ", 1)[0]
     return cut.rstrip(" ,;:-") + "…"
 
@@ -196,6 +198,11 @@ def home_event():
 def london_iso(day, time):
     """
     Combine a date and a time into ISO 8601 in Europe/London.
+
+    ``EventClass`` times are naive ``TimeField`` values that admins enter as
+    the wall-clock time of the event in the UK, as the diary prints them.
+    ``settings.TIME_ZONE`` is UTC only because aware datetimes are stored
+    that way; it says nothing about these times.
 
     Args:
         day (datetime.date): The calendar date.

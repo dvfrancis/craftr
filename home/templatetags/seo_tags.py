@@ -10,6 +10,10 @@ class CaptureNode(template.Node):
     """
     Render a block of template and store the text in the context.
 
+    The output is marked safe so that ``{{ }}`` does not escape it twice.
+    Variables inside the block are already escaped, but literal text is
+    not, so a block must hold no literal ``"``, ``<`` or ``&``.
+
     Attributes:
         nodelist: The nodes between the opening and closing tags.
         var_name (str): The context variable that receives the output.

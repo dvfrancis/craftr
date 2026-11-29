@@ -20,14 +20,14 @@
        origin is settings.SITE_URL, not the Host header, so every alias names
        the same address. 404.html empties this block: an error page has no
        address worth declaring.{% endcomment %}
-    <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+    <link rel="canonical" href="{{ site_url }}{{ canonical_path|default:request.path }}">
 
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Craftr">
     <meta property="og:locale" content="en_GB">
     <meta property="og:title" content="{{ page_title }}">
     <meta property="og:description" content="{{ page_description }}">
-    <meta property="og:url" content="{{ site_url }}{{ request.path }}">
+    <meta property="og:url" content="{{ site_url }}{{ canonical_path|default:request.path }}">
     <meta property="og:image" content="{% block og_image %}{{ default_og_image }}{% endblock %}">
     <meta name="twitter:card" content="summary_large_image">
     {% endblock %}
