@@ -1,10 +1,14 @@
 """Tests for the contact form and the notification it sends."""
 
+from datetime import timedelta
+from io import StringIO
 from unittest.mock import patch
 
 from django.core import mail
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from contact.models import Contact
 
@@ -90,8 +94,61 @@ class ContactFormTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 0)
 
+    def test_an_invalid_submission_shows_no_message_toast(self):
+        """Field errors are inline, so no banner message is queued."""
+        response = self.client.post(self.url, {**VALID, "email": "bad"})
+        self.assertEqual(list(response.context["messages"]), [])
+        self.assertContains(response, 'id="id_email_error"', count=1)
+
+    def test_two_errors_on_a_field_share_one_error_container(self):
+        """An email that is too long and malformed gives two errors."""
+        response = self.client.post(
+            self.url, {**VALID, "email": "x" * 300}
+        )
+        self.assertEqual(len(response.context["form"].errors["email"]), 2)
+        self.assertContains(response, 'id="id_email_error"', count=1)
+        self.assertContains(response, 'class="error-text"', count=2)
+
     def test_missing_fields_are_rejected(self):
         """Every field on the form is required."""
         response = self.client.post(self.url, {"first_name": "Ada"})
         self.assertEqual(Contact.objects.count(), 0)
         self.assertEqual(response.status_code, 200)
+
+
+class PurgeContactsTests(TestCase):
+    """Cover the purge_contacts retention command."""
+
+    def make(self, days):
+        """
+        Create a submission of the given age.
+
+        Args:
+            days (int): How many days old it should be.
+
+        Returns:
+            Contact: The saved submission.
+        """
+        contact = Contact.objects.create(**VALID)
+        # auto_now_add ignores a supplied value, so back-date with update().
+        Contact.objects.filter(pk=contact.pk).update(
+            created_at=timezone.now() - timedelta(days=days)
+        )
+        return contact
+
+    def test_old_messages_are_deleted_and_recent_kept(self):
+        """Only rows older than 365 days go."""
+        self.make(366)
+        keep = self.make(364)
+        out = StringIO()
+        call_command("purge_contacts", stdout=out)
+        self.assertEqual(list(Contact.objects.all()), [keep])
+        self.assertIn("Deleted 1", out.getvalue())
+
+    def test_dry_run_deletes_nothing(self):
+        """--dry-run reports the count and leaves the rows."""
+        self.make(400)
+        out = StringIO()
+        call_command("purge_contacts", "--dry-run", stdout=out)
+        self.assertEqual(Contact.objects.count(), 1)
+        self.assertIn("1 contact message(s) would be deleted", out.getvalue())

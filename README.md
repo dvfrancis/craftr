@@ -24,7 +24,9 @@ This website serves as the central hub for the Craftr event, providing informati
 
 ### Site Preview
 
-![A preview of the Craftr website at various screen sizes](assets/images/site-preview.webp)
+![The redesigned Craftr home page on a desktop screen](docs/redesign/home-after-desktop.png)
+
+This image shows the home page after the redesign. The [Redesign](#redesign) section shows the original home page next to it.
 
 ### Site Link
 
@@ -41,7 +43,8 @@ Click [here] to access the GitHub repository.
     1. [Site Preview](#site-preview)
     2. [Site Link](#site-link)
     3. [GitHub Repository](#github-repository)
-2. [User Experience Design](#user-experience-design)
+2. [Redesign](#redesign)
+3. [User Experience Design](#user-experience-design)
     1. [Project Board](#project-board)
     2. [Strategy](#strategy)
         1. [Key Business Goals](#key-business-goals)
@@ -67,14 +70,43 @@ Click [here] to access the GitHub repository.
         2. [Typography](#typography)
         3. [Media](#media)
         4. [Content](#content)
-3. [Testing](#testing)
-4. [Technologies Used](#technologies-used)
-5. [Deployment](#deployment)
+4. [Testing](#testing)
+5. [Technologies Used](#technologies-used)
+6. [Deployment](#deployment)
     1. [Database Creation](#postgresql-database-creation-and-management)
     2. [Local](#local-deployment)
     3. [AWS](#aws-deployment)
-6. [Credits and References](#credits-and-references)
-7. [Acknowledgements](#acknowledgements)
+7. [Credits and References](#credits-and-references)
+8. [Acknowledgements](#acknowledgements)
+
+## Redesign
+
+The redesign is tracked in [Issue #97](https://github.com/dvfrancis/craftr/issues/97). The pull request is [#140](https://github.com/dvfrancis/craftr/pull/140).
+
+The redesign replaced the look of every page. The structure, the data models, and the URLs did not change. The [Original README](docs/readme-original.md) keeps the full text of the README before the redesign.
+
+### Before and after
+
+| Before | After |
+| ------------- | ------------- |
+| <img src="docs/redesign/home-before-desktop.png" alt="The original home page on a desktop screen" width="480"> | <img src="docs/redesign/home-after-desktop.png" alt="The redesigned home page on a desktop screen" width="480"> |
+| <img src="docs/redesign/home-before-mobile.png" alt="The original home page on a mobile screen" width="200"> | <img src="docs/redesign/home-after-mobile.png" alt="The redesigned home page on a mobile screen" width="200"> |
+
+### Process
+
+1. Five design directions were built as options for the home page.
+2. The owner of the site chose one direction: the vinyl sticker sheet.
+3. Every page was rebuilt in the chosen design.
+4. The cookie consent banner, Google Analytics, the privacy policy, the sitemap and the new error pages were added.
+5. Bootstrap and Font Awesome were removed.
+
+### The chosen design
+
+- The design copies a sheet of vinyl stickers on backing paper.
+- The page ground is backing paper with a faint blue grid.
+- Each card is a die-cut sticker with a white border.
+- A sticker has a peel-corner effect when the visitor hovers over it.
+- The design tokens and the class names are listed in a comment at the top of `craftr/static/craftr/base.css`.
 
 ## User Experience Design
 
@@ -223,6 +255,8 @@ The website is designed to appeal to all demographics, but the following persona
 
 - Please note that all screenshots (unless otherwise stated) are taken from the desktop version of the website.
 
+- The screenshots in this section show the site before the redesign. The text describes the site now. See [Redesign](#redesign) for current images of the home page.
+
 - General
     - The site should adjust to different screen sizes responsively.
     - It should be identifiable via the favicon shown in the browser tab. When bookmarking the site, this favicon appears next to the bookmarked link making it easily recognisable among other bookmarks:
@@ -247,8 +281,9 @@ The website is designed to appeal to all demographics, but the following persona
     ![Mobile website header](assets/images/mobile-website-header.webp)
     </details>
 
-    - The header stays fixed to the top of the window, allowing visitors to see the navigation bar at all times. This lets the visitor know where they are (links remain highlighted when that page is currently displayed). The high contrast between the text and the header means it is both stylish and easy to read.
-    - The website logo is also shown in the header, reinforcing the site branding in the mind of the visitor.
+    - The header shows the Craftr wordmark and the navigation links. The link for the current page is marked, so the visitor knows where they are.
+    - On a small screen, the navigation links move behind a Menu button.
+    - A skip link is the first item on every page. It lets keyboard users jump to the main content.
     - Visible navigation links:
         - *Home* - brings the user to the home page, which has links to register for an account, or see a list of all classes across the event. It also has a 'Featured Classes' section to whet the visitor's appetite.
         - *Classes* - takes the use to a list of classes that are running across the event.
@@ -284,8 +319,9 @@ The website is designed to appeal to all demographics, but the following persona
     ![Mobile website footer](assets/images/mobile-website-footer.webp)
     </details>
 
-    - The footer remains at the bottom of all screens, underneath any website content.
-    - It contains copyright information, and also the social media buttons.
+    - The footer stays at the bottom of all screens, underneath any website content.
+    - It contains copyright information, a link to the GitHub repository, a link to the privacy policy, and a Cookie settings button.
+    - Craftr has no social media accounts, so the footer has no social media links.
 
 - Home (index.html)
 
@@ -345,7 +381,7 @@ The website is designed to appeal to all demographics, but the following persona
     ![Website faq page](assets/images/website-faq.webp)
     </details>
 
-    - The FAQ page contains commonly asked questions for the event presented in a responsive accordion.
+    - The FAQ page contains commonly asked questions for the event. Each question is a native HTML details element, so the accordion works without JavaScript.
     - If the visitor cannot find an answer, it encourages them to get in touch via the contact page.
 
 - Contact Form (contact.html)
@@ -397,7 +433,7 @@ The website is designed to appeal to all demographics, but the following persona
 
     - The user account page displays all of the user's information entered when the account was created.
     - The 'Edit' button takes the user to a screen where they can update any of the personal information stored about them.
-    - The 'Delete Account' button allows the user to remove their account entirely. They are asked if they are sure they want to delete their account. If they do, then their account is deleted along with any class enrolments. This button does not appear for accounts with 'superuser' permissions, so that the organisers (who would be superusers) are not accidentally locked out at any time. After the account is deleted they are automatically redirected to the home page.
+    - The 'Delete Account' button allows the user to remove their account entirely. A native confirmation dialog asks them to confirm the deletion. If they do, then their account is deleted along with any class enrolments. This button does not appear for accounts with 'superuser' permissions, so that the organisers (who would be superusers) are not accidentally locked out at any time. When the account is deleted, the site also deletes the profile photograph from the S3 bucket. After the deletion the site redirects the user to the home page.
     - A user can also see a list of all the classes that they're enrolled on.
     - Users can 'Withdraw' from a class, or see 'Details' about any class they have enrolled on, by clicking the corresponding button beneath the enrolment. The list of enrolments updates dynamically if a user withdraws from a class (this can be seen at the bottom of the screenshot above).
 
@@ -421,7 +457,7 @@ The website is designed to appeal to all demographics, but the following persona
     ![Website 404 error page](assets/images/website-error-404.webp)
     </details>
 
-    - This page is displayed if a visitor attempts to navigate to a non-existent page.
+    - The site shows this page when a visitor goes to a page that does not exist. The page uses the new design.
     - It contains buttons to go to the home page, or return to whatever page they were previously viewing.
     - The visitor is also still able to click on any of the other navigation buttons to take them somewhere else.
 
@@ -433,9 +469,28 @@ The website is designed to appeal to all demographics, but the following persona
     ![Website 500 error page](assets/images/website-error-500.webp)
     </details>
 
-    - This page is displayed if there is an internal server error.
+    - The site shows this page when an internal server error occurs. The page uses the new design.
     - It contains buttons to go to the home page, or return to whatever page they were previously viewing.
     - The visitor is also still able to click on any of the other navigation buttons to take them somewhere else.
+
+- Cookie Consent
+    - A banner asks the visitor to accept or reject analytics cookies. The site stores the choice in the `craftr_consent` cookie.
+    - The visitor can change the choice at any time with the Cookie settings button in the footer.
+
+- Google Analytics
+    - The site uses Google Analytics 4 (G-KQEX5744PM).
+    - The script loads only after the visitor accepts. The script is not in the HTML.
+
+- Privacy Policy (privacy.html)
+    - The page at `/privacy/` explains which data the site stores and which cookies it uses.
+    - The footer and the cookie banner link to it.
+
+- Search Engine Files
+    - `/sitemap.xml` lists the pages of the site. It uses `django.contrib.sitemaps`.
+    - `/robots.txt` tells search engines which pages to read.
+
+- Toast Messages
+    - The site shows feedback messages as sticker toasts. The toasts use plain CSS and JavaScript.
 
 #### Future Features
 
@@ -860,45 +915,41 @@ The wireframe designs shown below were my initial ideas for each page of the web
 
 #### Colours
 
-<details>
-<summary>Click to view the website colour scheme</summary>
+- The design uses these colours. They are custom properties at the top of `craftr/static/craftr/base.css`:
 
-![Website colour scheme](assets/images/website-colour-scheme.webp)
+|Token|Hex|Use|
+| ------------- | ------------- | ------------- |
+| `--sheet` | #f6f8fc | Page ground |
+| `--grid` | #d4dff5 | Faint grid lines on the ground |
+| `--backing` | #e3e9f5 | Backing paper |
+| `--backing-edge` | #c3cfe6 | Backing paper edge |
+| `--white` | #ffffff | Sticker border and panels |
+| `--ink` | #101b3d | Text |
+| `--ink-soft` | #3b4668 | Secondary text |
+| `--cobalt` | #2346d9 | Main actions and links |
+| `--tangerine` | #ff6a2b | Vinyl colour |
+| `--sun` | #ffc52e | Vinyl colour and highlights |
+| `--leaf` | #19c39b | Vinyl colour |
+| `--pink` | #ff5c8d | Destructive actions and vinyl colour |
+| `--danger` | #b3123f | Error text and borders |
+| `--danger-bg` | #fff0f4 | Error background |
 
-</details>
-
-- Website colours were inspired by the Sarah Renae Clarke Colour Catalogue (Volume 2), card 390:
-    - Apple Green (#7db657) - this was darkened to #2e6b05, later in the project, due to poor colour contrast
-    - Mint (#0091ac) - this was darkened to #006274, later in the project, due to poor colour contrast
-    - Royal Purple (#753da2)
-    - Crimson (#b40001) 
-    - Orange (#ff8500) - this was darkened to #a55500, later in the project, due to poor colour contrast
-    - Gold (#ffc500)
-
-- Other colours used:
-
-    - Off-White (#fafafa)
-    - Off-Black (#191945)
-
-- For buttons, colours were divided depending on intended action:
-
-    - Apple Green for `Save` / `Register` / `Submit` / `Enrol` actions
-    - Royal Purple for `Edit` / `Details` / `Home` / `Diary` / `Login` actions
-    - Mint for `Clear` actions
-    - Orange for `Logout` / `Withdraw` actions
-    - Crimson for `Reset` / `Delete` / `Cancel` / `Go Back` actions
+- The colour scheme before the redesign is in the [Original README](docs/readme-original.md).
 
 #### Typography
 
-All fonts were sourced from Google Fonts, and were used as follows:
-  
-- h1 tags - [Montserrat](https://fonts.google.com/specimen/Montserrat)
-- h2 and h3 tags - [Lora](https://fonts.google.com/specimen/Lora)
-- body and p tags - [Hind Madurai](https://fonts.google.com/specimen/Hind+Madurai)
+- All fonts come from Google Fonts:
+    - Headings use [Gabarito](https://fonts.google.com/specimen/Gabarito).
+    - Body text uses [Figtree](https://fonts.google.com/specimen/Figtree).
+- The fonts are set with the `--font-display` and `--font-body` tokens.
+- The type sizes use the `--text-*` tokens, which scale with the screen width.
+- The fonts before the redesign are in the [Original README](docs/readme-original.md).
 
 #### Media
 
-- Uploaded images are stored in the `craftr/` folder of a private Amazon S3 bucket shared with the other dominicfrancis.co.uk sites, and served through CloudFront at `media.craftr.dominicfrancis.co.uk`. Decorative images, the page backgrounds and the logo, live in the repository and are served by WhiteNoise alongside the CSS.
+- Uploaded images are stored in the `craftr/` folder of a private Amazon S3 bucket shared with the other dominicfrancis.co.uk sites, and served through CloudFront at `media.craftr.dominicfrancis.co.uk`. Decorative images live in the repository and are served by WhiteNoise alongside the CSS. They are the logo, the six home page photographs, and the three placeholder images.
+
+- The icons are inline SVG. The site loads no icon font.
 
 - Images used in the README.md and TESTING.md are stored in the [GitHub repository](https://github.com/dvfrancis/craftr) for this project.
 
@@ -909,7 +960,7 @@ All fonts were sourced from Google Fonts, and were used as follows:
 
 - All other images were sourced from [Deposit Photos](https://depositphotos.com/) for the following parts of the website:
 
-- Background Images:
+- Background Images (the redesigned pages no longer use these images, and they stay in the repository only for reference):
     - index.html used [Background for handmade and craft ideas](https://depositphotos.com/photo/background-handmade-craft-ideas-212311048.html)
     - diary.html and details.html used [Preparation for the holiday. Gifts wrapped in kraft paper...](https://depositphotos.com/photo/preparation-for-the-holiday-gifts-wrapped-in-kraft-paper-confe-115696836.html)
     - faq.html used [Set of materials for packing holiday gifts. Kraft paper, jute twine, scissors, boxes on white background. Holiday zero waste and eco-friendly concept...](https://depositphotos.com/photo/set-materials-packing-holiday-gifts-kraft-paper-jute-twine-scissors-356425758.html)
@@ -966,7 +1017,6 @@ The following images are only used when no class, instructor, or user image has 
 ## Technologies Used
 
 - [HTML](https://en.wikipedia.org/wiki/HTML), [CSS](https://en.wikipedia.org/wiki/CSS), and [JavaScript.](https://en.wikipedia.org/wiki/JavaScript) for page presentation / interaction.
-- [Bootstrap](https://en.wikipedia.org/wiki/Bootstrap_(front-end_framework)) for website styling.
 - [Python](https://www.python.org/) for website coding.
 - [Django](https://www.djangoproject.com/) website framework.
 - [PostgreSQL](https://www.postgresql.org/) website database.
@@ -978,10 +1028,11 @@ The following images are only used when no class, instructor, or user image has 
 - [Visual Studio Code](https://code.visualstudio.com/) local code editing.
 - [Figma](https://www.figma.com/) entity relationship diagram, user flow diagram, and wireframes.
 - [Microsoft CoPilot](https://copilot.microsoft.com/) for content ideas and coding advice.
-- [Google Fonts](https://fonts.google.com/) fonts.
-- [FontAwesome](https://fontawesome.com/) website icons.
+- [Google Fonts](https://fonts.google.com/) fonts (Gabarito and Figtree).
+- [Google Analytics 4](https://marketingplatform.google.com/about/analytics/) visitor statistics, loaded only after consent.
+- [django.contrib.sitemaps](https://docs.djangoproject.com/en/5.2/ref/contrib/sitemaps/) the sitemap.
+- [WhiteNoise](https://whitenoise.readthedocs.io/) static file serving.
 - [Markdown](https://en.wikipedia.org/wiki/Markdown) document formatting.
-- [Font Joy](https://fontjoy.com/) complementary fonts.
 - [Google Chrome](https://www.google.co.uk/chrome/) browser previews and testing.
 - [Microsoft Edge](https://www.microsoft.com/en-gb/edge/) browser previews and testing.
 - [Firefox](https://www.mozilla.org/en-GB/firefox/new/) browser previews and testing.
@@ -996,7 +1047,6 @@ The following images are only used when no class, instructor, or user image has 
 - [CSS Tools: Reset CSS](https://meyerweb.com/eric/tools/css/reset/) CSS reset code.
 - [Website Mockup Generator](https://websitemockupgenerator.com/) previewing website oon different devices.
 - [Deposit Photos](https://depositphotos.com/) images.
-- [Sarah Renae Clarke's Colour Catalogue V2](https://sarahrenaeclark.com/color-palettes/) colours.
 - [Free Convert WebP Converter](https://www.freeconvert.com/webp-converter) any image to webp converter.
 - [Pixillion Image Converter Software](https://www.nchsoftware.com/imageconverter/index.html?theme=webp&kw=webp%20converter&m=e&d=c&c=76691136445782&ag=1227055160311186&msclkid=024126ffbd141fc2bb514100770aa72b&utm_source=bing&utm_medium=cpc&utm_campaign=EN-C1&utm_term=webp%20converter&utm_content=Pixillion%20-%20WebP%20Converter) any image to webp converter.
 - [Image Resizer Image Converter](https://imageresizer.com/image-converter) any image to webp converter.
@@ -1146,9 +1196,9 @@ SES needs no credentials in the application itself. django-ses authenticates thr
 ## Credits and References
 
 - [Duckett, J. (2011) HTML & CSS Design and Build Websites](https://htmlandcssbook.com/) - Indianapolis: John Wiley & Sons, Inc.
-- [Bootstrap Navbar](https://getbootstrap.com/docs/4.0/components/navbar/) for the navigation menus.
-- [Bootstrap Grid System](https://getbootstrap.com/docs/5.3/layout/grid/) for layout of pages.
-- [Bootstrap Spacing](https://getbootstrap.com/docs/5.3/utilities/spacing/) for element spacing.
+- Bootstrap was used before the redesign. The redesign removed it. The [Original README](docs/readme-original.md) lists the Bootstrap credits.
+- [Gabarito](https://fonts.google.com/specimen/Gabarito) and [Figtree](https://fonts.google.com/specimen/Figtree) from Google Fonts.
+- The old background images (see [Media](#media)) are not used on the redesigned pages.
 - [Codecademy Build Python Web Apps with Django](https://www.codecademy.com/enrolled/paths/build-python-web-apps-with-django).
 
 ## Acknowledgements

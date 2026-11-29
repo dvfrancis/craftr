@@ -3,11 +3,13 @@
 import datetime
 
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.test import TestCase
 from django.urls import reverse
 
 from details.models import Enrolment, EventClass
 from diary.models import EventDay
+from register.models import UserProfile
 
 
 class UserDetailsViewTests(TestCase):
@@ -46,6 +48,24 @@ class UserDetailsViewTests(TestCase):
             instructor="Ada",
             instructor_bio="b",
         )
+
+    def test_delete_control_shows_for_a_user_without_a_profile(self):
+        """A missing profile row must not hide the delete control."""
+        # force_login saves the user (update_last_login), and the post_save
+        # signal would recreate a profile deleted beforehand, so delete it
+        # afterwards. A queryset delete does not save the user.
+        self.client.force_login(self.user)
+        UserProfile.objects.filter(user=self.user).delete()
+        self.assertFalse(
+            UserProfile.objects.filter(user=self.user).exists()
+        )
+        response = self.client.get(reverse("account"))
+        self.assertContains(
+            response, "No additional profile information is available."
+        )
+        self.assertContains(response, 'action="%s"' % reverse(
+            "delete_account"))
+        self.assertContains(response, 'id="delete-dialog"')
 
     def test_requires_login(self):
         """The account page is not public."""
@@ -108,3 +128,65 @@ class UserDetailsViewTests(TestCase):
         self.assertIn(
             "profile-placeholder", response.context["default_profile_url"]
         )
+
+
+class UpdateProfilePreviewTests(TestCase):
+    """The photo preview shows only the saved photograph."""
+
+    def test_failed_submit_does_not_preview_an_unsaved_upload(self):
+        """An upload on an invalid submission is not rendered back."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        user = User.objects.create_user("previewer", password="pw")
+        profile = user.profile
+        profile.photograph.save(
+            "saved.gif", ContentFile(b"saved"), save=True
+        )
+        saved_url = profile.photograph.url
+        self.client.force_login(user)
+        upload = SimpleUploadedFile(
+            "new.gif",
+            b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff"
+            b"!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01"
+            b"\x00\x00\x02\x02D\x01\x00;",
+            content_type="image/gif",
+        )
+        response = self.client.post(
+            reverse("update_profile"),
+            {
+                "username": "previewer",
+                "email": "not-an-email",
+                "location": "Here",
+                "experience": "Beginner",
+                "photograph": upload,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'<img src="{saved_url}" alt="Current profile photo"',
+        )
+        self.assertNotContains(response, "new.gif")
+
+
+class LogoutTests(TestCase):
+    """Logout changes state, so it accepts POST only."""
+
+    def setUp(self):
+        """Log a user in."""
+        self.user = User.objects.create_user("leaver", password="pw")
+        self.client.force_login(self.user)
+
+    def test_get_is_refused_and_the_user_stays_logged_in(self):
+        """A link or image cannot log a visitor out."""
+        response = self.client.get(reverse("logout"))
+        self.assertEqual(response.status_code, 405)
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_post_logs_out(self):
+        """The account page's form logs the visitor out."""
+        response = self.client.post(reverse("logout"))
+        self.assertRedirects(
+            response, reverse("login"), fetch_redirect_response=False
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)

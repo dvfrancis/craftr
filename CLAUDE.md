@@ -57,6 +57,8 @@ The data flow is `EventDay → EventClass → Enrolment`. `details.enrol` is the
 
 Error pages are wired project-wide via `handler404`/`handler500` in `craftr/urls.py`, pointing at `craftr/views.py`. Django only reads those names from the root URLconf; the eight per-app copies that used to shadow them were inert and were removed in issue #109.
 
+Page CSS lives in `craftr/static/craftr/css/<page>.css` and is loaded through `{% block extra_css %}`; `base.css` holds the shared design system. Google Analytics is never in the HTML: `base.js` injects it only after the `craftr_consent` cookie is `granted`.
+
 ### Reverse-accessor naming
 
 `EventClass.event_day` uses `related_name="event_day"`, so from an `EventDay` instance the classes are reached as `day.event_day.all()` — the accessor reads like the forward field, not like a collection. `diary/diary.html` relies on this. `Enrolment` uses `related_name="enrolments"` (from a class) and `related_name="enrol_status"` (from a user).
@@ -87,17 +89,19 @@ The workflow then runs `aws ssm send-command --document-name DeployCraftr --inst
 
 `Procfile` (`web: gunicorn craftr.wsgi`) is a leftover from Heroku/Railway hosting and is not used by the current AWS deploy.
 
+The privacy policy promises contact messages are deleted after 12 months: `python3 manage.py purge_contacts` (with `--dry-run` to preview) does it, and runs daily at 03:00 UTC from the systemd timer `craftr-purge-contacts.timer` on the EC2 box, outside this repo. Amazon Linux 2023 has no cron. The service unit skips the run while `contact/management/commands/purge_contacts.py` does not exist.
+
 ## Traps
 
 `STATIC_ROOT` is reproducible. `STATICFILES_DIRS` now points at `craftr/static`, and the deploy runs `collectstatic`, so **editing `craftr/static/craftr/base.css` or `base.js` is enough**; the copy under `staticfiles/` is regenerated on deploy and does not need editing by hand. (Before August 2026 it did, because `STATICFILES_DIRS` pointed at a `BASE_DIR/'static'` that has never existed and the project package `craftr` is not in `INSTALLED_APPS`, so `AppDirectoriesFinder` never reached it either.)
 
-**Static storage uses WhiteNoise's manifest backend.** `STORAGES` in `settings.py` sets `CompressedManifestStaticFilesStorage`, which resolves every `{% static %}` tag through `staticfiles.json` and raises `ValueError` on a miss. A deploy that skipped `collectstatic` would therefore take the whole site down rather than one page. The deploy script does run it, and the 11 `{% static %}` references across `base.html` and `home/index.html` all have live sources under `craftr/static/craftr/`, which is why the trade was judged acceptable in issue #111. There were three when that judgement was made; the decorative images arriving from Cloudinary in #112 account for the rest. It is still the reason `craftr/test_settings.py` has to swap the backend out: tests never run `collectstatic`, so every template render would otherwise fail.
+**Static storage uses WhiteNoise's manifest backend.** `STORAGES` in `settings.py` sets `CompressedManifestStaticFilesStorage`, which resolves every `{% static %}` tag through `staticfiles.json` and raises `ValueError` on a miss. A deploy that skipped `collectstatic` would therefore take the whole site down rather than one page. The deploy script does run it, and the 28 `{% static %}` references across all templates all resolve under `craftr/static/craftr/`, which is why the trade was judged acceptable in issue #111. There were three when that judgement was made; the decorative images from #112 and the per-page CSS and JS from #97 account for the rest. It is still the reason `craftr/test_settings.py` has to swap the backend out: tests never run `collectstatic`, so every template render would otherwise fail.
 
-**`requirements.txt` holds 16 pins and no more.** It carried 43 until issue #107, including `django-allauth`, `django-ckeditor`, `crispy-forms`, `django-star-ratings`, `stripe` and `django-countries`, none of which the code ever used. Bootstrap 5.3.5 is still loaded from a CDN in `base.html` rather than from any Python package, so it appears in no pin and never will.
+**`requirements.txt` holds 16 pins and no more.** It carried 43 until issue #107, including `django-allauth`, `django-ckeditor`, `crispy-forms`, `django-star-ratings`, `stripe` and `django-countries`, none of which the code ever used. Bootstrap and Font Awesome were removed in issue #97, so no front-end framework is loaded from a CDN. The only external assets are the Gabarito and Figtree fonts from Google Fonts.
 
 ## Conventions
 
-Every module, class, view and non-trivial method carries a Google-style docstring with `Args:`/`Returns:`/`Raises:` sections; match that when adding code. Comments in `settings.py` and the contact view explain *why* a non-obvious choice was made rather than what the line does — preserve that style. User-facing strings are British English (`enrolment`, `Enrol`), matching `LANGUAGE_CODE = 'en-gb'`. Feedback to users goes through `django.contrib.messages` and surfaces as Bootstrap toasts from `base.html`.
+Every module, class, view and non-trivial method carries a Google-style docstring with `Args:`/`Returns:`/`Raises:` sections; match that when adding code. Comments in `settings.py` and the contact view explain *why* a non-obvious choice was made rather than what the line does — preserve that style. User-facing strings are British English (`enrolment`, `Enrol`), matching `LANGUAGE_CODE = 'en-gb'`. Form validation errors show inline next to the form, tied to the field with `aria-describedby`; all other feedback goes through `django.contrib.messages` and surfaces as sticker toasts built by `base.js` from `base.html`.
 
 Work happens on branches named `feat/`, `fix/`, `chore/`, `ci/` or `docs/` and lands on `main` by pull request; commits use Conventional Commit prefixes. Merging to `main` deploys to production immediately.
 
@@ -121,7 +125,8 @@ also named in `infra/media-permissions.yaml`, which scopes the instance role's
 write access to exactly `craftr/` plus those paths — change one without the
 other and every upload is denied with an error that names no permission. The
 grant stops at the folder, so the apps box cannot write to a neighbouring
-tenant.
+tenant. Delete is granted on `profiles/` only, because `register/models.py`
+deletes a profile's photograph when the profile is deleted (issue #97).
 
 `classes/` and `instructors/` replicate to a backup account. `profiles/` does
 not, on purpose: the replica is held under an Object Lock in compliance mode,
@@ -133,6 +138,15 @@ configured on the source bucket and this repository does not own it.
 The bucket policy is in that same file for the same reason. S3 allows one
 policy document per bucket, so `infra/media-cdn.yaml` here declares none;
 adding a distribution means editing the other repository.
+
+`python3 manage.py erase_orphan_photographs` lists, and with `--erase`
+erases, every object under `profiles/` that no `UserProfile` references, which
+covers photographs orphaned before erasure existed and erasures that failed.
+It needs the IAM stack applied (it lists versions). Run it first without
+`--erase` to list, then with `--erase`, on the production box only: it
+refuses to erase when no profile references a photograph, because that means
+every file would look orphaned, which is the sign of the wrong database. Run
+it once after deploy and again after any `photograph_erase_failed` log line.
 
 The folder holds only genuinely uploaded content. Decorative images (page
 backgrounds, the six landing-page photographs, the logo, and the three

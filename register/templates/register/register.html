@@ -2,6 +2,10 @@
 
 {% load static %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'craftr/css/auth.css' %}">
+{% endblock %}
+
 {% block head %}
 
 <title>Register | Craftr 2025</title>
@@ -17,75 +21,132 @@
 
 {% block content %}
 
-<!-- Page explanation -->
-<main class="account-background">
-    <div class="hero mt-5 mb-5">
-        <h1 class="mb-3">Register an Account</h1>
-        <div class="container-fluid mb-5">
-            <div class="row justify-content-center">
-                <div class="col-10 col-lg-10">
-                    <h2>Join the Craftr community</h2>
-                    <p>Sign up and unlock access to digital crafting workshops, expert-led sessions, and interactive
-                        tutorials.
-                        Start your creative journey now!</p>
-                </div>
-            </div>
+<div class="container container--narrow auth">
+    <h1 class="page-title">Register an Account</h1>
+
+    <section class="sticker-panel vinyl-leaf auth__panel" aria-labelledby="register-heading">
+        <div class="sticker-panel__head">
+            <h2 id="register-heading" class="auth__heading">Join the Craftr community</h2>
         </div>
-    </div>
-    <!-- Registration form -->
-    <div class="form-container mt-1">
-        <form method="POST" enctype="multipart/form-data">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.GET.next }}">
-            <div class="form-group">
-                <label for="id_username" class="mb-3" id="id_username_helptext">Username</label>
-                {{ user_form.username }}
-            </div>
-            <div class="form-group">
-                <label for="id_first_name" class="mb-3">First Name</label>
-                {{ user_form.first_name }}
-            </div>
-            <div class="form-group">
-                <label for="id_last_name" class="mb-3">Last Name</label>
-                {{ user_form.last_name }}
-            </div>
-            <div class="form-group">
-                <label for="id_email" class="mb-3">Email</label>
-                {{ user_form.email }}
-            </div>
-            <div class="form-group">
-                <label for="id_location" class="mb-3">Location</label>
-                {{ profile_form.location }}
-            </div>
-            <div class="form-group">
-                <label for="id_experience" class="mb-3">Experience Level</label>
-                {{ profile_form.experience }}
-            </div>
-            <div class="form-group">
-                <label for="id_photograph" class="mb-3">Profile Picture</label>
-                {{ profile_form.photograph }}
-            </div>
-            <div class="form-group">
-                <label for="id_password1" class="mb-3" id="id_password1_helptext">Password</label>
-                {{ user_form.password1 }}
-            </div>
-            <div class="form-group">
-                <label for="id_password2" class="mb-3" id="id_password2_helptext">Confirm Password</label>
-                {{ user_form.password2 }}
-            </div>
-            <div class="form-group">
-                <p class="pass-text">Your password can't be too similar to your other personal information,
-                    must contain at least 8 characters,
-                    can't be a commonly used password,
-                    and can't be entirely numeric.
-                </p>
-            </div>
-            <div class="button-container form-group">
-                <button type="submit" class="base-button green-btn">Register</button>
-                <input type="reset" value="Clear" class="base-button mint-btn">
-            </div>
-        </form>
-    </div>
-</main>
+        <div class="sticker-panel__body stack">
+            <p>Sign up and unlock access to digital crafting workshops, expert-led sessions, and interactive
+                tutorials.
+                Start your creative journey now!</p>
+
+            <form method="POST" enctype="multipart/form-data" class="form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+                {% if user_form.non_field_errors or profile_form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    {% for error in user_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                    {% for error in profile_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="field">
+                    <label class="label" for="id_username">Username</label>
+                    <input class="input" type="text" id="id_username" name="username" value="{{ user_form.username.value|default_if_none:'' }}"
+                        autocomplete="username" placeholder="Enter your username" required
+                        {% if user_form.username.errors %}aria-invalid="true" aria-describedby="id_username_error"{% endif %}>
+                    {% if user_form.username.errors %}
+                    <div id="id_username_error">{% for error in user_form.username.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_first_name">First Name</label>
+                    <input class="input" type="text" id="id_first_name" name="first_name" value="{{ user_form.first_name.value|default_if_none:'' }}"
+                        autocomplete="given-name" placeholder="Enter your first name"
+                        {% if user_form.first_name.errors %}aria-invalid="true" aria-describedby="id_first_name_error"{% endif %}>
+                    {% if user_form.first_name.errors %}
+                    <div id="id_first_name_error">{% for error in user_form.first_name.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_last_name">Last Name</label>
+                    <input class="input" type="text" id="id_last_name" name="last_name" value="{{ user_form.last_name.value|default_if_none:'' }}"
+                        autocomplete="family-name" placeholder="Enter your last name"
+                        {% if user_form.last_name.errors %}aria-invalid="true" aria-describedby="id_last_name_error"{% endif %}>
+                    {% if user_form.last_name.errors %}
+                    <div id="id_last_name_error">{% for error in user_form.last_name.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_email">Email</label>
+                    <input class="input" type="email" id="id_email" name="email" value="{{ user_form.email.value|default_if_none:'' }}"
+                        autocomplete="email" placeholder="Enter your email address" required
+                        {% if user_form.email.errors %}aria-invalid="true" aria-describedby="id_email_error"{% endif %}>
+                    {% if user_form.email.errors %}
+                    <div id="id_email_error">{% for error in user_form.email.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_location">Location</label>
+                    <input class="input" type="text" id="id_location" name="location" value="{{ profile_form.location.value|default_if_none:'' }}"
+                        autocomplete="address-level2" placeholder="Enter your location" required
+                        {% if profile_form.location.errors %}aria-invalid="true" aria-describedby="id_location_error"{% endif %}>
+                    {% if profile_form.location.errors %}
+                    <div id="id_location_error">{% for error in profile_form.location.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_experience">Experience Level</label>
+                    <select class="select" id="id_experience" name="experience" required
+                        {% if profile_form.experience.errors %}aria-invalid="true" aria-describedby="id_experience_error"{% endif %}>
+                        {% for value, text in profile_form.experience.field.choices %}
+                        <option value="{{ value }}"{% if profile_form.experience.value == value %} selected{% endif %}>{{ text }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if profile_form.experience.errors %}
+                    <div id="id_experience_error">{% for error in profile_form.experience.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_photograph">Profile Picture</label>
+                    <input class="file-input" type="file" id="id_photograph" name="photograph" accept="image/*"
+                        {% if profile_form.photograph.errors %}aria-invalid="true" aria-describedby="id_photograph_error"{% endif %}>
+                    {% if profile_form.photograph.errors %}
+                    <div id="id_photograph_error">{% for error in profile_form.photograph.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_password1">Password</label>
+                    <input class="input" type="password" id="id_password1" name="password1"
+                        autocomplete="new-password" placeholder="Enter your password" required
+                        {% if user_form.password1.errors %}aria-invalid="true" {% endif %}aria-describedby="id_password1_help{% if user_form.password1.errors %} id_password1_error{% endif %}">
+                    <p class="help-text" id="id_password1_help">Your password can't be too similar to your other personal information,
+                        must contain at least 8 characters,
+                        can't be a commonly used password,
+                        and can't be entirely numeric.</p>
+                    {% if user_form.password1.errors %}
+                    <div id="id_password1_error">{% for error in user_form.password1.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label class="label" for="id_password2">Confirm Password</label>
+                    <input class="input" type="password" id="id_password2" name="password2"
+                        autocomplete="new-password" placeholder="Confirm your password" required
+                        {% if user_form.password2.errors %}aria-invalid="true" aria-describedby="id_password2_error"{% endif %}>
+                    {% if user_form.password2.errors %}
+                    <div id="id_password2_error">{% for error in user_form.password2.errors %}<p class="error-text">{{ error }}</p>{% endfor %}</div>
+                    {% endif %}
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn btn--primary">Register</button>
+                    <button type="reset" class="btn btn--secondary">Clear</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
 
 {% endblock %}

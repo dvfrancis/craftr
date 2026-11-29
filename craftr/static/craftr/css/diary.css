@@ -1,0 +1,111 @@
+/* Diary page only: one sticker-sheet section per event day, a die-cut
+   sticker per class. Shared tokens and components come from base.css. */
+
+.diary__intro { margin-bottom: var(--space-7); }
+.diary__intro .page-intro { margin-bottom: var(--space-3); }
+.diary__lead { max-width: 62ch; font-size: var(--text-lg); margin-bottom: var(--space-3); }
+
+/* A day is a sheet of backing paper carrying its own vinyl colour */
+.day {
+    margin-bottom: var(--space-8);
+    padding: var(--space-4) var(--space-4) var(--space-6);
+    background: var(--backing);
+    border: 3px dashed var(--backing-edge);
+    border-radius: var(--radius-lg);
+}
+
+.day__head {
+    position: relative;
+    margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-6);
+    padding: var(--space-5) var(--space-5) var(--space-5);
+    background-color: var(--vinyl);
+    background-image: linear-gradient(120deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 40%);
+    color: var(--on-vinyl);
+    border: var(--weed) solid var(--white);
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+    filter: var(--shadow);
+}
+.day__title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+    color: inherit;
+    line-height: 1;
+}
+.day__date { font-size: var(--text-3xl); font-weight: 900; letter-spacing: -0.02em; }
+.day__name { font-size: var(--text-xl); font-weight: 800; line-height: 1.15; }
+.day__description { max-width: 64ch; margin: 0; color: inherit; }
+
+.day__classes { padding: var(--space-2) var(--space-2) 0; }
+
+/* Class sticker */
+.class-card { color: var(--on-vinyl); text-decoration: none; }
+.class-card:hover { color: var(--on-vinyl); }
+.class-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+.class-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4) calc(var(--peel, 44px) * 0.5) var(--space-4) var(--space-4);
+    background-color: var(--vinyl);
+    background-image: linear-gradient(120deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 40%);
+    border-radius: 0 0 calc(var(--rbr) - var(--weed)) calc(var(--rbl) - var(--weed));
+}
+
+.die .class-card__title {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: 1.3rem;
+    border-radius: 0;
+}
+
+.class-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.class-card__badges .badge { filter: none; white-space: nowrap; }
+.badge--time { background: var(--white); color: var(--ink); }
+.badge--time strong { font-weight: 700; }
+.badge--beginner { background: var(--leaf); color: var(--ink); }
+.badge--intermediate { background: var(--sun); color: var(--ink); }
+.badge--advanced { background: var(--pink); color: var(--ink); }
+
+.class-card__instructor { margin: 0; font-weight: 600; color: inherit; }
+
+.class-card__more {
+    align-self: flex-start;
+    padding: 0.3rem 1.1rem 0.4rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    background: var(--white);
+    color: var(--ink);
+    border-radius: var(--radius-pill);
+    transition: transform 0.3s var(--ease);
+}
+.class-card:hover .class-card__more,
+.class-card:focus-visible .class-card__more { transform: translateX(4px) rotate(-2deg); }
+
+@media (min-width: 900px) {
+    .day { padding: var(--space-5) var(--space-6) var(--space-7); }
+    .day__head {
+        margin: calc(var(--space-5) * -1) calc(var(--space-6) * -1) var(--space-6);
+        padding: var(--space-6);
+        display: grid;
+        grid-template-columns: minmax(0, 22rem) 1fr;
+        gap: var(--space-6);
+        align-items: center;
+    }
+    .day__title { margin-bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .class-card:hover .class-card__more,
+    .class-card:focus-visible .class-card__more { transform: none; }
+}

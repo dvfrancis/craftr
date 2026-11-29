@@ -1,0 +1,45 @@
+/* Contact page only: intro copy beside a leaf-green sticker form.
+   Form controls come from the form system in base.css. */
+
+.contact {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+}
+
+.contact__intro { max-width: 52ch; }
+.contact__sub {
+    font-size: var(--text-xl);
+    font-weight: 800;
+    margin-bottom: var(--space-4);
+}
+
+.contact__panel {
+    background: var(--white);
+    border-bottom-left-radius: var(--radius-sm);
+    transform: rotate(-0.6deg);
+    border: 0;
+    box-shadow: none;
+    /* the leaf vinyl shows as a band down the left edge of the sticker */
+    background-image: linear-gradient(var(--leaf), var(--leaf));
+    background-repeat: no-repeat;
+    background-size: 100% 14px;
+    background-origin: padding-box;
+}
+.contact__panel .sticker-panel__body { padding-top: var(--space-6); }
+
+.contact__pair { display: grid; gap: var(--space-5); align-items: start; }
+.contact__actions { margin-top: var(--space-2); }
+
+@media (min-width: 640px) {
+    .contact__pair { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 960px) {
+    .contact { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-8); }
+    .contact__intro { padding-top: var(--space-4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .contact__panel { transform: none; }
+}

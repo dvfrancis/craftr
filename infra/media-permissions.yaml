@@ -29,15 +29,20 @@ Description: >-
 # the deploy does: the applied tardis-media-permissions stack has
 # CAPABILITY_NAMED_IAM recorded against it.
 
-# No delete permission of any kind, matching the other two sites' reasoning.
-# Django does not need it: since 1.3 deleting a model row leaves its file
-# alone, and the admin's "clear" tickbox blanks the database column rather
-# than removing anything from storage. So nothing legitimate breaks, and a
-# compromised box cannot erase the images. Combined with versioning on the
-# bucket, even an overwrite of every image is recoverable.
+# Delete is granted on profiles/ only. The privacy policy promises that a
+# deleted account takes its photograph with it, and that a replaced one is
+# deleted too. register/models.py erases the file when a UserProfile row is
+# deleted, and when its photograph is replaced or cleared.
 #
-# The trade is that replacing an image leaves the old object unreferenced
-# rather than gone. At a fraction of a penny each, that is worth paying.
+# The bucket is versioned, so a plain delete only adds a delete marker and
+# the photograph would survive as a noncurrent version. The app therefore
+# lists every version of that one key and deletes each, which needs
+# s3:DeleteObjectVersion and s3:ListBucketVersions as well. Erasure is real,
+# not a marker.
+#
+# classes/ and instructors/ still have no delete permission, matching the
+# other two sites' reasoning: Django does not delete files for those, so
+# nothing legitimate needs it, and a compromised box cannot erase them.
 
 Resources:
   MediaWritePolicy:
@@ -78,6 +83,22 @@ Resources:
               - arn:aws:s3:::portfolio-dominicfrancis/craftr/classes/*
               - arn:aws:s3:::portfolio-dominicfrancis/craftr/instructors/*
               - arn:aws:s3:::portfolio-dominicfrancis/craftr/profiles/*
+
+          - Sid: DeleteProfilePhotographs
+            Effect: Allow
+            Action:
+              - s3:DeleteObject
+              - s3:DeleteObjectVersion
+            Resource: arn:aws:s3:::portfolio-dominicfrancis/craftr/profiles/*
+
+          - Sid: ListProfilePhotographVersions
+            Effect: Allow
+            Action: s3:ListBucketVersions
+            Resource: arn:aws:s3:::portfolio-dominicfrancis
+            Condition:
+              StringLike:
+                s3:prefix:
+                  - craftr/profiles/*
 
           - Sid: ListUploadedPrefixes
             Effect: Allow

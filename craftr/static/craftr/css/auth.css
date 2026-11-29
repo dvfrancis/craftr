@@ -1,0 +1,43 @@
+/* Login, register and update-profile: a single sticker panel on the grid
+   sheet. Shared tokens and the form system come from base.css. */
+
+.auth { padding-top: var(--space-6); }
+
+.auth__panel { margin-top: var(--space-2); }
+
+.auth__heading {
+    font-weight: 900;
+    font-size: var(--text-xl);
+    letter-spacing: -0.01em;
+    margin: 0;
+}
+
+.auth .actions { margin-top: var(--space-2); }
+
+/* Error summaries and field errors inside the panel keep the danger tokens
+   from base.css; this only spaces the summary away from the first field. */
+.auth .form-errors p { margin: 0 0 var(--space-2); }
+
+.current-photo {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+.current-photo img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 4px solid var(--white);
+    filter: var(--shadow);
+}
+
+@media (min-width: 760px) {
+    .auth { padding-top: var(--space-7); }
+}
+
+/* base.css declares .sticker-panel after .vinyl-*, so repeat the colours at
+   higher specificity for a coloured panel head. */
+.sticker-panel.vinyl-cobalt { --vinyl: var(--cobalt); --on-vinyl: var(--white); }
+.sticker-panel.vinyl-leaf { --vinyl: var(--leaf); --on-vinyl: var(--ink); }
+.sticker-panel.vinyl-sun { --vinyl: var(--sun); --on-vinyl: var(--ink); }

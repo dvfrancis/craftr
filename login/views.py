@@ -21,10 +21,10 @@ def login_page(request):
 
 class CustomLoginView(LoginView):
     """
-    Custom login view to display messages for login events.
+    Custom login view to display a message on a successful login.
 
-    This class extends Django's built-in LoginView to add success and error
-    messages for login attempts.
+    This class extends Django's built-in LoginView to add a success message.
+    Failed attempts show the form's errors inline instead.
     """
     def form_valid(self, form):
         """
@@ -40,21 +40,3 @@ class CustomLoginView(LoginView):
         """
         messages.success(self.request, "You have been logged in successfully!")
         return super().form_valid(form)
-
-    def form_invalid(self, form):
-        """
-        Handle failed login attempts.
-
-        Displays an error message when the login attempt fails.
-
-        Args:
-            form: The submitted login form.
-
-        Returns:
-            HttpResponse: The response from the parent form_invalid method.
-        """
-        messages.error(
-            self.request,
-            "Invalid username or password. Please try again."
-        )
-        return super().form_invalid(form)

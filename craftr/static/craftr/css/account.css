@@ -1,0 +1,88 @@
+/* Account page (details, enrolment stickers, delete confirmation) and the
+   profile photo preview used on update profile. */
+
+.account__layout {
+    display: grid;
+    gap: var(--space-7);
+    align-items: start;
+}
+
+.account__welcome {
+    font-weight: 900;
+    font-size: var(--text-xl);
+    margin: 0;
+}
+
+.account__photo { display: flex; justify-content: center; }
+.account__photo img {
+    width: 160px;
+    height: 160px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: var(--weed) solid var(--white);
+    outline: 4px solid var(--leaf);
+    filter: var(--shadow);
+}
+
+.details { margin: 0; display: grid; gap: var(--space-3); }
+.details__row { display: grid; gap: 0.1rem; }
+.details dt {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--text-sm);
+    color: var(--ink-soft);
+}
+.details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.account .actions form { margin: 0; }
+
+/* Enrolment stickers */
+.enrol-sheet { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+
+.enrol { background: var(--white); }
+.enrol__when {
+    margin: 0;
+    padding: var(--space-3) var(--space-3) var(--space-3);
+    font-weight: 700;
+    font-size: var(--text-sm);
+    color: var(--ink);
+}
+.enrol h3 { padding-right: 1.1rem; }
+.enrol h3 a { color: inherit; text-decoration: none; }
+.enrol h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.enrol h3 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.enrol__actions { padding: var(--space-3) 0 0; }
+.enrol__actions form { margin: 0; }
+.enrol__actions .btn { padding: 0.45rem 1.1rem; min-height: 44px; }
+
+/* Native confirmation dialog */
+.confirm {
+    width: min(92vw, 30rem);
+    padding: var(--weed);
+    border: 0;
+    background: var(--white);
+    color: var(--ink);
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+    filter: var(--shadow-lift);
+}
+.confirm::backdrop { background: rgba(16, 27, 61, 0.6); }
+.confirm__form {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border: 4px solid var(--pink);
+    border-radius: calc(var(--radius-lg) - var(--weed));
+}
+.confirm__title { margin: 0; font-weight: 900; font-size: var(--text-xl); }
+.confirm p { margin: 0; }
+
+@media (min-width: 980px) {
+    .account__layout { grid-template-columns: minmax(300px, 380px) 1fr; gap: var(--space-8); }
+    .account__profile { position: sticky; top: var(--space-5); }
+}
+
+/* base.css declares .sticker-panel after .vinyl-*, so repeat the colours at
+   higher specificity for a coloured panel head. */
+.sticker-panel.vinyl-cobalt { --vinyl: var(--cobalt); --on-vinyl: var(--white); }
+.sticker-panel.vinyl-leaf { --vinyl: var(--leaf); --on-vinyl: var(--ink); }
+.sticker-panel.vinyl-sun { --vinyl: var(--sun); --on-vinyl: var(--ink); }

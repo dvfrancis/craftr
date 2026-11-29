@@ -181,3 +181,7 @@ cython_debug/
 # themselves whenever a folder was opened in Finder, so an ordinary `git pull`
 # failed with unstaged changes that had nothing to do with any real work.
 .DS_Store
+
+# Redesign work files (not committed)
+design-options/
+.claude/launch.json

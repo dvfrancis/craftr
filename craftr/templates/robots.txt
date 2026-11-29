@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /account/
+
+Sitemap: https://{{ request.get_host }}{% url 'django.contrib.sitemaps.views.sitemap' %}

@@ -2,6 +2,10 @@
 
 {% load static %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'craftr/css/home.css' %}">
+{% endblock %}
+
 {% block head %}
 
 <title>Home | Craftr 2025</title>
@@ -17,105 +21,89 @@
 
 {% block content %}
 
-<main class="container-fluid hero-background">
-    <!-- Hero Section -->
-    <section class="row mt-5 mb-5 hero">
-        <div class="col-12">
-            <h1 class="mb-3">Discover the Art of Digital Crafting</h1>
-            <img src="{% static 'craftr/images/craftr-logo.webp' %}"
-                alt="Craftr Logo" class="hero-img mb-3">
-            <p class="mb-3">Join Craftr 2025 - a global crafting experience where creativity meets technology</p>
-            <p class="mb-3">Discover the future of digital crafting with expert-led workshops, live demonstrations,
-                and
-                a
-                thriving creative community.</p>
-            <p class="mb-2">Whether you're a beginner or an experienced maker, there's something for
-                everyone...let's
-                get
-                crafting! </p>
-            <div class="button-container">
-                <a href="{% url 'diary' %}" class="base-button purple-btn" aria-label="Explore the classes">Explore</a>
-                <a href="{% url 'register' %}" class="base-button green-btn" aria-label="Register a user account">Register</a>
+<section class="hero" aria-labelledby="hero-title">
+    <div class="hero__sticker">
+        <div class="hero__cut">
+            <div class="hero__print on-dark">
+                <h1 id="hero-title">Discover the Art of Digital Crafting</h1>
+                <p class="hero__lead">Join Craftr 2025 - a global crafting experience where creativity meets technology</p>
+                <p>Discover the future of digital crafting with expert-led workshops, live demonstrations, and a thriving creative community.</p>
+                <p>Whether you're a beginner or an experienced maker, there's something for everyone...let's get crafting!</p>
+                <div class="actions">
+                    <a href="{% url 'diary' %}" class="btn btn--sun" aria-label="Explore the classes">Explore</a>
+                    <a href="{% url 'register' %}" class="btn btn--white" aria-label="Register a user account">Register</a>
+                </div>
             </div>
         </div>
-    </section>
+    </div>
 
-    <!-- About Section -->
-    <section class="row mt-3 mb-5 hero">
-        <div class="col-12">
-            <h2 class="mb-4">Welcome to Craftr</h2>
-            <p class="mb-2">The three-day annual digital crafting event <span class="event-emphasis">IS BACK</span>,
-                and
-                this year it's running from <span class="event-emphasis">21 - 23 April
-                    2025</span><br><br>So why not join us for an immersive experience that celebrates the art of
-                crafting in the
-                digital age?</p>
-            <p class="mb-2">Join expert-led crafting workshops where experienced instructors will lead you through
-                hands-on sessions,<br>
-                helping you master everything from vinyl cutting to laser engraving to embroidery digitisation.
-            </p>
-            <p class="mb-2">Experience live demonstrations showcasing cutting-edge techniques, tools, and digital
-                crafting
-                innovations -<br> watch skilled creators bring designs to life in real time.</p>
-            <p>Become part of a global crafting community where makers, hobbyists, and professionals
-                connect
-                to
-                share ideas,
-                confront challenges, and inspire one another.<br>Whether you're a beginner or an expert, there's a
-                place
-                for
-                you at Craftr!</p>
-        </div>
-    </section>
+    <div class="hero__scatter">
+        <figure class="logo-sticker"><img src="{% static 'craftr/images/craftr-logo.webp' %}" alt="Craftr Logo" width="800" height="710"></figure>
+        <svg class="deco deco--burst" aria-hidden="true" focusable="false" viewBox="0 0 100 100"><path d="M50 4l9 20 21-8-8 21 21 9-21 9 8 21-21-8-9 20-9-20-21 8 8-21-21-9 21-9-8-21 21 8z" /></svg>
+        <span class="deco deco--circle" aria-hidden="true"></span>
+        <span class="deco deco--pill" aria-hidden="true"></span>
+        <svg class="deco deco--cross" aria-hidden="true" focusable="false" viewBox="0 0 100 100"><path d="M36 6h28v30h30v28H64v30H36V64H6V36h30z" /></svg>
+        <span class="deco deco--ring" aria-hidden="true"></span>
+    </div>
+</section>
 
-    <!-- Featured Workshops -->
-    <section class="container-fluid hero">
-        <h2 class="mb-4">Featured Classes</h2>
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3">
-            <div class="workshop-card">
-                <a href="{% url 'details' 4 %}" aria-label="View first featured class">
-                    <img src="{% static 'craftr/images/workshop-cricut-machine-basics.webp' %}"
-                        class="workshop-img" alt="Cricut Machine basics">
-                    <h3>Introduction to Cricut - Cutting Machine Basics</h3>
-                </a>
-            </div>
-            <div class="workshop-card">
-                <a href="{% url 'details' 5 %}" aria-label="View second featured class">
-                    <img src="{% static 'craftr/images/workshop-wood-glass-decals.webp' %}"
-                        class="workshop-img" alt="Wood & Glass Decals">
-                    <h3>3D Modelling for Fabric Designs</h3>
-                </a>
-            </div>
-            <div class="workshop-card">
-                <a href="{% url 'details' 17 %}" aria-label="View third featured class">
-                    <img src="{% static 'craftr/images/workshop-diy-leathercraft.webp' %}"
-                        class="workshop-img" alt="DIY Leathercraft">
-                    <h3>DIY Leathercraft with Digital Cutting Techniques</h3>
-                </a>
-            </div>
-            <div class="workshop-card">
-                <a href="{% url 'details' 22 %}" aria-label="View fourth featured class">
-                    <img src="{% static 'craftr/images/workshop-laser-engraved-jewellery.webp' %}"
-                        class="workshop-img" alt="Laser Engraved Wood Jewellery">
-                    <h3>Laser-Engraved Wood & Acrylic Jewellery</h3>
-                </a>
-            </div>
-            <div class="workshop-card">
-                <a href="{% url 'details' 8 %}" aria-label="View fifth featured class">
-                    <img src="{% static 'craftr/images/workshop-sticker-decal-design.webp' %}"
-                        class="workshop-img" alt="Custom Sticker & Decal Design">
-                    <h3>Custom Sticker & Decal Design</h3>
-                </a>
-            </div>
-            <div class="workshop-card">
-                <a href="{% url 'details' 11 %}" aria-label="View sixth featured class">
-                    <img src="{% static 'craftr/images/workshop-3d-printing-basics.webp' %}"
-                        class="workshop-img" alt="3D Printing Basics for DIY Crafting">
-                    <h3>3D Printing Basics for DIY Crafting</h3>
-                </a>
-            </div>
-        </div>
-    </section>
-</main>
+<section class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome__head">
+        <h2 id="welcome-title">Welcome to Craftr</h2>
+        <p class="dates-sticker">
+            <span class="dates-sticker__top">21 - 23</span>
+            <span class="dates-sticker__bottom">April 2025</span>
+        </p>
+    </div>
+    <div class="welcome__copy">
+        <p>The three-day annual digital crafting event <span class="event-emphasis">IS BACK</span>, and this year it's running from <span class="event-emphasis">21 - 23 April 2025</span></p>
+        <p>So why not join us for an immersive experience that celebrates the art of crafting in the digital age?</p>
+        <p>Join expert-led crafting workshops where experienced instructors will lead you through hands-on sessions, helping you master everything from vinyl cutting to laser engraving to embroidery digitisation.</p>
+        <p>Experience live demonstrations showcasing cutting-edge techniques, tools, and digital crafting innovations - watch skilled creators bring designs to life in real time.</p>
+        <p>Become part of a global crafting community where makers, hobbyists, and professionals connect to share ideas, confront challenges, and inspire one another. Whether you're a beginner or an expert, there's a place for you at Craftr!</p>
+    </div>
+</section>
+
+<section class="classes" id="classes" aria-labelledby="classes-title">
+    <h2 id="classes-title" class="classes__title">Featured Classes</h2>
+    <ul class="sheet">
+        <li class="sticker tilt-1 slot-1">
+            <a class="die die--rect vinyl-cobalt" href="{% url 'details' 4 %}" aria-label="View first featured class">
+                <img src="{% static 'craftr/images/workshop-cricut-machine-basics.webp' %}" alt="Cricut Machine basics" width="360" height="238">
+                <h3>Introduction to Cricut - Cutting Machine Basics</h3>
+            </a>
+        </li>
+        <li class="sticker tilt-2 slot-2">
+            <a class="die die--arch vinyl-tangerine" href="{% url 'details' 5 %}" aria-label="View second featured class">
+                <img src="{% static 'craftr/images/workshop-wood-glass-decals.webp' %}" alt="Wood &amp; Glass Decals" width="360" height="239">
+                <h3>3D Modelling for Fabric Designs</h3>
+            </a>
+        </li>
+        <li class="sticker tilt-3 slot-3">
+            <a class="die die--squircle vinyl-leaf" href="{% url 'details' 17 %}" aria-label="View third featured class">
+                <img src="{% static 'craftr/images/workshop-diy-leathercraft.webp' %}" alt="DIY Leathercraft" width="360" height="240">
+                <h3>DIY Leathercraft with Digital Cutting Techniques</h3>
+            </a>
+        </li>
+        <li class="sticker tilt-4 slot-4">
+            <a class="die die--pill vinyl-pink" href="{% url 'details' 22 %}" aria-label="View fourth featured class">
+                <img src="{% static 'craftr/images/workshop-laser-engraved-jewellery.webp' %}" alt="Laser Engraved Wood Jewellery" width="360" height="240">
+                <h3>Laser-Engraved Wood &amp; Acrylic Jewellery</h3>
+            </a>
+        </li>
+        <li class="sticker tilt-5 slot-5">
+            <a class="die die--rect vinyl-sun" href="{% url 'details' 8 %}" aria-label="View fifth featured class">
+                <img src="{% static 'craftr/images/workshop-sticker-decal-design.webp' %}" alt="Custom Sticker &amp; Decal Design" width="360" height="275">
+                <h3>Custom Sticker &amp; Decal Design</h3>
+            </a>
+        </li>
+        <li class="sticker tilt-6 slot-6">
+            <a class="die die--arch vinyl-cobalt" href="{% url 'details' 11 %}" aria-label="View sixth featured class">
+                <img src="{% static 'craftr/images/workshop-3d-printing-basics.webp' %}" alt="3D Printing Basics for DIY Crafting" width="360" height="240">
+                <h3>3D Printing Basics for DIY Crafting</h3>
+            </a>
+        </li>
+    </ul>
+</section>
 
 {% endblock %}

@@ -5,6 +5,7 @@ from django.contrib.auth import logout
 from django.contrib import messages
 from details.models import Enrolment
 from django.conf import settings
+from django.views.decorators.http import require_POST
 
 
 @login_required
@@ -43,9 +44,13 @@ def user_details(request):
     )
 
 
+@require_POST
 def custom_logout(request):
     """
     Log out the user and redirect to the login page.
+
+    POST only, so a link or image on another site cannot log a visitor
+    out; every logout control in the templates is a form with a CSRF token.
 
     This view logs out the user, displays a success message, and redirects
     them to the login page.
@@ -54,7 +59,8 @@ def custom_logout(request):
         request: The HTTP request object.
 
     Returns:
-        HttpResponseRedirect: A redirect to the login page.
+        HttpResponseRedirect: A redirect to the login page. A GET gets
+        a 405 response from the decorator instead.
     """
     logout(request)
     messages.success(

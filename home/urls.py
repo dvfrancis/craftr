@@ -9,4 +9,5 @@ from home import views as home
 
 urlpatterns = [
     path('', home.home_page, name='home'),
+    path('privacy/', home.privacy, name='privacy'),
 ]
