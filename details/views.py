@@ -4,6 +4,8 @@ from django.contrib import messages
 from .models import Enrolment, EventClass
 from django.conf import settings
 
+from craftr import seo
+
 
 def enrol(request, class_id):
     """
@@ -17,8 +19,9 @@ def enrol(request, class_id):
         class_id (int): The ID of the class to enrol in or withdraw from.
 
     Returns:
-        HttpResponse: The rendered class details page or a redirect after
-        processing the enrolment/withdrawal.
+        HttpResponse: The rendered class details page, with its meta
+        description and structured data, or a redirect after processing the
+        enrolment/withdrawal.
     """
     # Issue #112: these were built from the Cloudinary cloud name at request
     # time, so they broke the moment that setting went away. They are now
@@ -54,10 +57,15 @@ def enrol(request, class_id):
         # Redirect back to the same page
         return redirect("details", class_id=class_id)
 
+    description = seo.truncate_description(event_class.class_description)
     return render(
         request,
         "details/details.html",
         {
+            "meta_description": description,
+            "json_ld": seo.json_ld(
+                seo.class_event(request, event_class, description)
+            ),
             "event_class": event_class,
             "is_enrolled": is_enrolled,
             "class_placeholder": class_placeholder,

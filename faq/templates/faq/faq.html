@@ -6,12 +6,10 @@
 <link rel="stylesheet" href="{% static 'craftr/css/faq.css' %}">
 {% endblock %}
 
+{% block title %}Frequently Asked Questions | Craftr 2025{% endblock %}
+{% block meta_description %}Find answers to common questions about Craftr, the digital crafting event.{% endblock %}
+
 {% block head %}
-
-<title>Frequently Asked Questions | Craftr 2025</title>
-
-<!-- Page-specific Meta Tags -->
-<meta name="description" content="Find answers to common questions about Craftr, the digital crafting event.">
 
 <meta name="keywords" content="Craftr FAQ, Digital Crafting, Online Crafting Tutorials">
 
@@ -28,132 +26,17 @@
     </div>
 
     <ul class="faq__list" aria-label="Questions and answers">
-        <li class="sticker faq__item tilt-1">
-            <details class="die die--rect vinyl-cobalt">
+        {% for question, answer in faq_items %}
+        <li class="sticker faq__item tilt-{% cycle '1' '2' '3' '4' '5' '6' %}">
+            <details class="die die--rect vinyl-{% cycle 'cobalt' 'tangerine' 'leaf' 'pink' 'sun' %}">
                 <summary>
-                    <span class="faq__q">What is Craftr?</span>
+                    <span class="faq__q">{{ question }}</span>
                     <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
                 </summary>
-                <div class="faq__a"><p>Craftr is an annual digital crafting event held online over three days each April. It brings together crafters, artists, and makers to explore cutting-edge digital crafting techniques, including Cricut designs, laser cutting, embroidery digitisation, and 3D modelling.</p></div>
+                <div class="faq__a"><p>{{ answer }}</p></div>
             </details>
         </li>
-        <li class="sticker faq__item tilt-2">
-            <details class="die die--rect vinyl-tangerine">
-                <summary>
-                    <span class="faq__q">When does Craftr 2025 take place?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Craftr 2025 runs from 21st to 23rd April 2025, with a kick-off event on the first day and a closing event on the final day.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-3">
-            <details class="die die--rect vinyl-leaf">
-                <summary>
-                    <span class="faq__q">Is Craftr an in-person or online event?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Craftr is a fully online event, allowing crafters worldwide to participate from the comfort of their own workspace.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-4">
-            <details class="die die--rect vinyl-pink">
-                <summary>
-                    <span class="faq__q">How do I register for Craftr?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>To register, visit the Craftr website and create an account. Once registered, you can select and enrol in classes based on your interests.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-5">
-            <details class="die die--rect vinyl-sun">
-                <summary>
-                    <span class="faq__q">Do I need prior crafting experience to participate?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>No - Craftr offers classes for all skill levels, including beginner, intermediate, and advanced sessions.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-6">
-            <details class="die die--rect vinyl-cobalt">
-                <summary>
-                    <span class="faq__q">Are sessions live or pre-recorded?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Sessions are live-streamed with interactive elements, allowing attendees to ask questions and receive guidance in real-time.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-1">
-            <details class="die die--rect vinyl-tangerine">
-                <summary>
-                    <span class="faq__q">Will I need special equipment to participate?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>The class details list required equipment and materials.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-2">
-            <details class="die die--rect vinyl-leaf">
-                <summary>
-                    <span class="faq__q">What software or tools do I need?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Most classes require digital crafting software, such as Adobe Illustrator, Canva, TinkerCAD, or AutoCAD. Some sessions use Cricut Design Space or embroidery digitisation programs.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-3">
-            <details class="die die--rect vinyl-pink">
-                <summary>
-                    <span class="faq__q">What devices can I use to attend?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>You can join sessions using a desktop, laptop, tablet, or smartphone. A stable internet connection is recommended for smooth streaming.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-4">
-            <details class="die die--rect vinyl-sun">
-                <summary>
-                    <span class="faq__q">How do I choose a class?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Browse the Craftr schedule and pick sessions based on your crafting interests and skill level. Each class description includes difficulty level, instructor biography, and equipment / material requirements.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-5">
-            <details class="die die--rect vinyl-cobalt">
-                <summary>
-                    <span class="faq__q">Who are the instructors?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Craftr features expert instructors in digital crafting, including specialists in 3D printing, laser cutting, embroidery, fabric printing, paper crafting, and sticker design; you can read their full biographies on the event page.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-6">
-            <details class="die die--rect vinyl-tangerine">
-                <summary>
-                    <span class="faq__q">Can I take multiple classes?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Yes! You can enrol in multiple sessions, as long as they do not overlap in time.</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-1">
-            <details class="die die--rect vinyl-leaf">
-                <summary>
-                    <span class="faq__q">How much does it cost to attend Craftr?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>Nothing - Craftr is completely free!</p></div>
-            </details>
-        </li>
-        <li class="sticker faq__item tilt-2">
-            <details class="die die--rect vinyl-pink">
-                <summary>
-                    <span class="faq__q">Do I need to install any plugins or extensions?</span>
-                    <svg class="faq__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
-                </summary>
-                <div class="faq__a"><p>No additional plugins are required - sessions run on any standard web browser.</p></div>
-            </details>
-        </li>
+        {% endfor %}
     </ul>
 </div>
 

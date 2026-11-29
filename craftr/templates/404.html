@@ -6,14 +6,16 @@
 <link rel="stylesheet" href="{% static 'craftr/css/errors.css' %}">
 {% endblock %}
 
+{% block title %}Page Not Found | Craftr 2025{% endblock %}
+{% block meta_description %}The page you're looking for does not exist. Explore digital crafting classes, events, and more at Craftr.{% endblock %}
+
+{% comment %}No canonical or social tags on an error page: it is noindexed, and
+   declaring the missing address as canonical would only advertise it.{% endcomment %}
+{% block seo_meta %}{% endblock %}
+
 {% block head %}
 
-<title>Page Not Found | Craftr 2025</title>
-
-<!-- Page-specific Meta Tags -->
 <meta name="robots" content="noindex">
-<meta name="description"
-    content="The page you're looking for does not exist. Explore digital crafting classes, events, and more at Craftr.">
 
 <meta name="keywords" content="404 Error, Page Not Found, Page Not Loading, Website Error, Craftr Technical Support">
 
