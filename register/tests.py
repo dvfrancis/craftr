@@ -1,6 +1,9 @@
 """Tests for the UserProfile model and the signal that maintains it."""
 
+from unittest import mock
+
 from django.contrib.auth.models import User
+from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
@@ -99,3 +102,39 @@ class UserProfileModelTests(TestCase):
         cope with this rather than treat it as exceptional.
         """
         self.assertFalse(self.profile.photograph)
+
+
+class ProfilePhotographDeletionTests(TestCase):
+    """Deleting an account removes its profile photograph from storage."""
+
+    def _user_with_photograph(self):
+        """Create a user whose profile has a stored photograph."""
+        user = User.objects.create_user("snapper", password="x")
+        profile = UserProfile.objects.get(user=user)
+        profile.photograph.save(
+            "snapper.webp", ContentFile(b"fake image"), save=True
+        )
+        return user, profile.photograph.storage, profile.photograph.name
+
+    def test_deleting_the_user_deletes_the_photograph(self):
+        user, storage, name = self._user_with_photograph()
+        self.assertTrue(storage.exists(name))
+        with self.captureOnCommitCallbacks(execute=True):
+            user.delete()
+        self.assertFalse(storage.exists(name))
+
+    def test_a_storage_error_does_not_block_deletion(self):
+        user, storage, name = self._user_with_photograph()
+        with mock.patch.object(
+            storage, "delete", side_effect=OSError("denied")
+        ):
+            with self.assertLogs("register.models", level="ERROR"):
+                with self.captureOnCommitCallbacks(execute=True):
+                    user.delete()
+        self.assertFalse(User.objects.filter(pk=user.pk).exists())
+
+    def test_a_profile_without_a_photograph_is_deleted_cleanly(self):
+        user = User.objects.create_user("plain", password="x")
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            user.delete()
+        self.assertEqual(callbacks, [])

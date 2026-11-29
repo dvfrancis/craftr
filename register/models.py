@@ -1,8 +1,12 @@
-from django.db import models
+import logging
+
+from django.db import models, transaction
 from django.contrib.auth.models import User
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.core.exceptions import ValidationError
+
+logger = logging.getLogger(__name__)
 
 # Define the choices for experience levels
 BEGINNER = 'Beginner'
@@ -111,3 +115,42 @@ def create_user_profile(sender, instance, created, raw=False, **kwargs):
     if raw:
         return
     UserProfile.objects.get_or_create(user=instance)
+
+
+@receiver(post_delete, sender=UserProfile)
+def delete_profile_photograph(sender, instance, **kwargs):
+    """
+    Remove a deleted profile's photograph from storage.
+
+    Deleting a row leaves its file behind, because Django never deletes
+    files on its own. The privacy policy promises that a deleted account
+    takes its photograph with it, so the file goes too. This covers both
+    account deletion (the profile cascades from the User) and a profile
+    deleted on its own in the admin.
+
+    The delete waits for the transaction to commit, so a rolled-back
+    deletion does not lose the photograph of an account that still
+    exists. A storage failure is logged and swallowed: the account is
+    already gone, and showing the visitor an error would not bring the
+    file back.
+
+    Args:
+        sender: The model class that sent the signal.
+        instance (UserProfile): The profile that was deleted.
+        **kwargs: Additional keyword arguments.
+
+    Returns:
+        None.
+    """
+    photograph = instance.photograph
+    if not photograph:
+        return
+    storage, name = photograph.storage, photograph.name
+
+    def remove_file():
+        try:
+            storage.delete(name)
+        except Exception:  # noqa: BLE001 - any storage error is logged
+            logger.exception("Could not delete profile photograph %s", name)
+
+    transaction.on_commit(remove_file)

@@ -83,7 +83,7 @@
                 <li><strong>Amazon S3 and CloudFront</strong> hold and deliver uploaded images, such as profile photographs. The storage bucket is private and images are delivered only through CloudFront.</li>
                 <li><strong>Amazon SES</strong> sends the email that notifies us of contact form messages.</li>
             </ul>
-            <p>Your account, profile, enrolment and contact records are kept in the site's database, which is connected to over an encrypted connection. AWS acts as our processor and handles this data only on our instructions.</p>
+            <p>Your account, profile, enrolment and contact records are kept in a PostgreSQL database hosted on AWS, which the site connects to over an encrypted connection. AWS acts as our processor and handles this data only on our instructions.</p>
         </div>
     </section>
 
@@ -92,7 +92,7 @@
         <div class="sticker-panel__body">
             <ul class="legal__list">
                 <li><strong>Account, profile and enrolments:</strong> until you delete your account. You can do this yourself from your account page, which removes your account, profile and enrolments.</li>
-                <li><strong>Profile photograph:</strong> until you replace it or delete your account. Profile photographs are not copied to our backups.</li>
+                <li><strong>Profile photograph:</strong> until you replace it or delete your account. When you delete your account, your photograph is deleted with it. Profile photographs are not copied to our backups.</li>
                 <li><strong>Contact messages:</strong> for up to 12 months after we receive them, unless we need to keep one longer to deal with a continuing matter.</li>
                 <li><strong>Server logs:</strong> for a short period, normally no more than a few weeks.</li>
                 <li><strong>Analytics data:</strong> Google Analytics keeps usage data for the period set in our analytics account, and no longer than 14 months.</li>
