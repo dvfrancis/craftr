@@ -9,8 +9,10 @@ Attributes:
     SITE_NAME (str): The event name used in titles and structured data.
     HOME_DESCRIPTION (str): The home page copy, used for its meta description
         and its ``Event`` description so the two cannot drift apart.
-    EVENT_START (str): First day of the event, ISO 8601.
-    EVENT_END (str): Last day of the event, ISO 8601.
+    EVENT_START (str): First day of the event, ISO 8601. Used only when no
+        EventDay rows exist.
+    EVENT_END (str): Last day of the event, ISO 8601. Used only when no
+        EventDay rows exist.
     DEFAULT_SOCIAL_IMAGE (str): Static path of the image used when a page
         has no image of its own.
     DESCRIPTION_LIMIT (int): Longest meta description, in characters.
@@ -19,13 +21,17 @@ Attributes:
 import datetime
 import json
 import re
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.serializers.json import DjangoJSONEncoder
+from django.db.models import Max, Min
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+
+from diary.models import EventDay
 
 SITE_NAME = "Craftr 2025"
 HOME_DESCRIPTION = (
@@ -90,7 +96,9 @@ def truncate_description(text, limit=DESCRIPTION_LIMIT):
         return clean
     cut = clean[:limit - 1]
     # A cut that lands exactly before a space already ends on a whole word.
-    if clean[limit - 1] != " " and " " in cut:
+    # Punctuation there counts too: "vinyl." cut before the stop keeps
+    # "vinyl" whole.
+    if clean[limit - 1].isalnum() and " " in cut:
         cut = cut.rsplit(" ", 1)[0]
     return cut.rstrip(" ,;:-") + "…"
 
@@ -100,18 +108,18 @@ def absolute_url(path):
     Build an absolute URL for a path on this site.
 
     The origin is ``settings.SITE_URL``, not the request's Host header, so
-    every allowed host names the same canonical address. A URL that is
-    already absolute, such as a CloudFront media URL, is returned unchanged.
+    every allowed host names the same canonical address. ``urljoin``
+    leaves an absolute URL, such as a CloudFront media URL, unchanged, gives
+    a protocol-relative URL the site's scheme, and resolves a path without a
+    leading slash against the site root.
 
     Args:
-        path (str): A path beginning with a slash, or an absolute URL.
+        path (str): A path, or an absolute or protocol-relative URL.
 
     Returns:
         str: The absolute URL.
     """
-    if path.startswith(("https://", "http://")):
-        return path
-    return settings.SITE_URL + path
+    return urljoin(settings.SITE_URL + "/", path)
 
 
 def default_image_url():
@@ -165,13 +173,18 @@ def home_event():
         dict: The schema.org document.
     """
     home = absolute_url(reverse("home"))
+    # The diary is the source of truth for the dates, so the structured data
+    # follows an edit to an EventDay instead of drifting from it.
+    span = EventDay.objects.aggregate(
+        start=Min("day_date"), end=Max("day_date")
+    )
     return {
         "@context": "https://schema.org",
         "@type": "Event",
         "name": SITE_NAME,
         "description": HOME_DESCRIPTION,
-        "startDate": EVENT_START,
-        "endDate": EVENT_END,
+        "startDate": span["start"] or EVENT_START,
+        "endDate": span["end"] or EVENT_END,
         "eventAttendanceMode": ONLINE_MODE,
         "eventStatus": SCHEDULED,
         "location": {"@type": "VirtualLocation", "url": home},

@@ -4,12 +4,11 @@ import datetime
 import json
 import re
 
-from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from craftr import seo
-from details.models import EventClass
+from details.models import Enrolment, EventClass
 from diary.models import EventDay
 from faq.views import FAQ_ITEMS
 
@@ -61,6 +60,14 @@ class JsonLdTests(SimpleTestCase):
         result = seo.truncate_description(words)
         self.assertLessEqual(len(result), 155)
         self.assertTrue(result.endswith("crafting…"))
+
+    def test_cut_before_punctuation_keeps_the_last_word(self):
+        """A full stop at the cut point is a word boundary."""
+        # "vinyl" ends at index 153 and the full stop sits at index 154.
+        text = "a" * 148 + " vinyl. more words follow here"
+        self.assertEqual(
+            seo.truncate_description(text), "a" * 148 + " vinyl…"
+        )
 
     def test_text_of_exactly_the_limit_is_kept(self):
         """Nothing is cut when the text already fits."""
@@ -138,13 +145,13 @@ class SeoPageTests(TestCase):
         self.assertNotIn("&amp;#x27;", html)
         self.assertNotIn("&amp;amp;", html)
 
+    @override_settings(MEDIA_URL="https://media.example/craftr/")
     def test_class_with_an_image_shares_that_image(self):
         """og:image and the Event image both use the class's own image."""
         self.event_class.class_image.name = "classes/laser.webp"
         self.event_class.save()
         response = self.client.get(self.class_url)
-        url = seo.class_image_url(self.event_class)
-        self.assertIn("classes/laser.webp", url)
+        url = "https://media.example/craftr/classes/laser.webp"
         self.assertContains(
             response, '<meta property="og:image" content="{}">'.format(url)
         )
@@ -159,7 +166,34 @@ class SeoPageTests(TestCase):
             "{}?next={}".format(reverse("login"), self.class_url),
             fetch_redirect_response=False,
         )
-        self.assertFalse(User.objects.exists())
+        self.assertFalse(Enrolment.objects.exists())
+
+    def test_home_event_dates_follow_the_diary(self):
+        """The Event spans the first to the last EventDay."""
+        EventDay.objects.create(
+            day_date=datetime.date(2025, 4, 24),
+            day_title="Extra day",
+            day_description="Added later",
+        )
+        (doc,) = ld_documents(self.client.get(reverse("home")))
+        self.assertEqual(doc["startDate"], "2025-04-21")
+        self.assertEqual(doc["endDate"], "2025-04-24")
+
+    def test_robots_and_sitemap_use_the_site_url(self):
+        """An alias host never appears in robots.txt or the sitemap."""
+        with self.settings(ALLOWED_HOSTS=["alias.example"]):
+            robots = self.client.get("/robots.txt", HTTP_HOST="alias.example")
+            sitemap = self.client.get(
+                "/sitemap.xml", HTTP_HOST="alias.example"
+            )
+        self.assertContains(
+            robots, "Sitemap: https://craftr.example/sitemap.xml"
+        )
+        self.assertContains(
+            sitemap,
+            "<loc>https://craftr.example{}</loc>".format(self.class_url),
+        )
+        self.assertNotContains(sitemap, "alias.example")
 
     def test_canonical_on_a_class_page(self):
         """A class page declares its own address."""
@@ -206,7 +240,7 @@ class SeoPageTests(TestCase):
         self.assertEqual(doc["@type"], "Event")
         self.assertEqual(doc["name"], "Craftr 2025")
         self.assertEqual(doc["startDate"], "2025-04-21")
-        self.assertEqual(doc["endDate"], "2025-04-23")
+        self.assertEqual(doc["endDate"], "2025-04-21")
         self.assertEqual(doc["location"]["@type"], "VirtualLocation")
         self.assertEqual(doc["organizer"]["name"], "Craftr")
 

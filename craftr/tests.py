@@ -2,6 +2,7 @@
 
 import datetime
 
+from django.conf import settings
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
@@ -37,12 +38,13 @@ class SitemapTests(TestCase):
         response = self.client.get("/sitemap.xml")
         self.assertEqual(response.status_code, 200)
         content = response.content.decode()
-        self.assertIn("https://testserver/</loc>", content)
+        site = settings.SITE_URL
+        self.assertIn(f"{site}/</loc>", content)
         details = reverse("details", args=[self.event_class.pk])
-        self.assertIn(f"https://testserver{details}</loc>", content)
+        self.assertIn(f"{site}{details}</loc>", content)
         for name in ("diary", "faq", "contact", "privacy", "register",
                      "login"):
-            self.assertIn(f"https://testserver{reverse(name)}</loc>", content)
+            self.assertIn(f"{site}{reverse(name)}</loc>", content)
 
     def test_excludes_private_areas(self):
         """The account and admin areas are not advertised."""
@@ -62,7 +64,7 @@ class RobotsTests(TestCase):
         content = response.content.decode()
         self.assertIn("Disallow: /admin/", content)
         self.assertIn("Disallow: /account/", content)
-        self.assertIn("Sitemap: https://testserver/sitemap.xml", content)
+        self.assertIn(f"Sitemap: {settings.SITE_URL}/sitemap.xml", content)
 
 
 class ErrorPageTests(TestCase):
