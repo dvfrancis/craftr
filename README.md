@@ -478,7 +478,7 @@ The website is designed to appeal to all demographics, but the following persona
     - The visitor can change the choice at any time with the Cookie settings button in the footer.
 
 - Google Analytics
-    - The site uses Google Analytics 4 (G-KQEX5744PM).
+    - The site uses Google Analytics 4 (G-N265M76227).
     - The script loads only after the visitor accepts. The script is not in the HTML.
 
 - Privacy Policy (privacy.html)
